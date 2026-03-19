@@ -5,7 +5,7 @@ pubspec.lock
 
 # Build
 build/
-space
+bin/space
 
 # IDE
 .idea/
