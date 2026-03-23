@@ -21,18 +21,45 @@ class DecksCommand extends Command<void> {
 
   @override
   void run() {
+    final userRows = db.query(Queries.currentUserId, []);
+    if (userRows.isEmpty) {
+      print('No user found in database.');
+      return;
+    }
+    final userId = userRows.first['userId'] as String;
+
     final now = DateTime.now().toUtc().toIso8601String();
-    final rows = db.query(Queries.allDecks, [now]);
+    final rows = db.query(Queries.allDecks, [now, userId]);
 
     if (rows.isEmpty) {
       print('No decks found.');
       return;
     }
 
+    final activeRows = <Map<String, dynamic>>[];
+    var deactivatedCount = 0;
+
+    for (final row in rows) {
+      final isActive = row['isActive'] as int? ?? 1;
+      if (isActive == 1) {
+        activeRows.add(row);
+      } else {
+        deactivatedCount++;
+      }
+    }
+
+    if (activeRows.isEmpty) {
+      print('No active decks found.');
+      if (deactivatedCount > 0) {
+        print(dim('$deactivatedCount deaktivierte Decks'));
+      }
+      return;
+    }
+
     final dateFormat = DateFormat('yyyy-MM-dd');
     final tableRows = <List<String>>[];
 
-    for (final row in rows) {
+    for (final row in activeRows) {
       final deck = Deck.fromRow(row);
       final actualCount = row['actualCardCount'] as int? ?? 0;
       final dueCount = row['dueCount'] as int? ?? 0;
@@ -56,6 +83,10 @@ class DecksCommand extends Command<void> {
       rightAlign: [false, false, true, false, false],
     );
     print('');
-    print(dim('${rows.length} deck(s) total'));
+    final summary = StringBuffer('${activeRows.length} deck(s) total');
+    if (deactivatedCount > 0) {
+      summary.write(', $deactivatedCount deaktivierte Decks');
+    }
+    print(dim(summary.toString()));
   }
 }

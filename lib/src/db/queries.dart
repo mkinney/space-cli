@@ -3,9 +3,19 @@
 /// All queries use PowerSync views which auto-extract JSON fields.
 /// All queries filter `deletedAt IS NULL` for soft-delete support.
 class Queries {
+  /// Returns the current user's ID by finding the user with the most
+  /// OWNER memberships (the local user always owns their own decks).
+  static const currentUserId = '''
+SELECT userId FROM "DeckMember"
+WHERE roleId = 'OWNER' AND deletedAt IS NULL
+GROUP BY userId
+ORDER BY COUNT(*) DESC
+LIMIT 1
+''';
+
   static const allDecks = '''
 SELECT d.id, d.name, d.description, d.frontLanguage, d.backLanguage,
-  d.cardCount, d.createdAt,
+  d.cardCount, d.createdAt, dm.isActive,
   (SELECT COUNT(*) FROM "Card" c
    WHERE c.deckId = d.id AND c.deletedAt IS NULL) AS actualCardCount,
   (SELECT COUNT(*) FROM "Card" c2
@@ -15,6 +25,8 @@ SELECT d.id, d.name, d.description, d.frontLanguage, d.backLanguage,
    WHERE c2.deckId = d.id AND c2.deletedAt IS NULL
      AND (ls.nextDueDate IS NULL OR ls.nextDueDate <= ?)) AS dueCount
 FROM "Deck" d
+JOIN "DeckMember" dm ON dm.deckId = d.id AND dm.deletedAt IS NULL
+  AND dm.userId = ?
 WHERE d.deletedAt IS NULL
 ORDER BY d.name COLLATE NOCASE
 ''';
