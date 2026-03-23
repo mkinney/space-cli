@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
+import 'package:space_cli/src/commands/add_command.dart';
 import 'package:space_cli/src/commands/card_command.dart';
 import 'package:space_cli/src/commands/cards_command.dart';
 import 'package:space_cli/src/commands/decks_command.dart';
@@ -33,22 +34,24 @@ Future<void> main(List<String> arguments) async {
   }
 
   // Use lazy database opening so --help works without a database
-  final lazyDb = _LazyDatabase(dbPath);
+  final readDb = _LazyDatabase(dbPath, readOnly: true);
+  final writeDb = _LazyDatabase(dbPath, readOnly: false);
 
   final runner = CommandRunner<void>(
     'space',
-    'Read-only CLI for Space flashcard data.\n\n'
+    'CLI for Space flashcard data.\n\n'
         'Global options:\n'
         '  --db-path <path>  Override database path\n'
         '  --no-color        Disable colored output\n'
         '  --version         Show version',
   )
-    ..addCommand(DecksCommand(lazyDb))
-    ..addCommand(CardsCommand(lazyDb))
-    ..addCommand(CardCommand(lazyDb))
-    ..addCommand(SearchCommand(lazyDb))
-    ..addCommand(StatsCommand(lazyDb))
-    ..addCommand(ExportCommand(lazyDb));
+    ..addCommand(DecksCommand(readDb))
+    ..addCommand(CardsCommand(readDb))
+    ..addCommand(CardCommand(readDb))
+    ..addCommand(SearchCommand(readDb))
+    ..addCommand(StatsCommand(readDb))
+    ..addCommand(ExportCommand(readDb))
+    ..addCommand(AddCommand(writeDb));
 
   try {
     await runner.run(filteredArgs);
@@ -61,19 +64,22 @@ Future<void> main(List<String> arguments) async {
     stderr.writeln(red('Error: $e'));
     exit(1);
   } finally {
-    lazyDb.disposeIfOpen();
+    readDb.disposeIfOpen();
+    writeDb.disposeIfOpen();
   }
 }
 
 /// Wraps [SpaceDatabase] with lazy initialization so help/version
 /// commands work without requiring the database to exist.
 class _LazyDatabase implements SpaceDatabase {
-  _LazyDatabase(this._dbPath);
+  _LazyDatabase(this._dbPath, {this.readOnly = true});
 
   final String? _dbPath;
+  final bool readOnly;
   SpaceDatabase? _inner;
 
-  SpaceDatabase get _db => _inner ??= SpaceDatabase.open(dbPath: _dbPath);
+  SpaceDatabase get _db =>
+      _inner ??= SpaceDatabase.open(dbPath: _dbPath, readOnly: readOnly);
 
   @override
   List<Map<String, dynamic>> query(
@@ -88,6 +94,13 @@ class _LazyDatabase implements SpaceDatabase {
     List<Object?> params = const [],
   ]) =>
       _db.queryOne(sql, params);
+
+  @override
+  void execute(String sql, [List<Object?> params = const []]) =>
+      _db.execute(sql, params);
+
+  @override
+  void transaction(void Function() body) => _db.transaction(body);
 
   @override
   void dispose() => _db.dispose();

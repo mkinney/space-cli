@@ -4,13 +4,14 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../utils/platform_paths.dart';
 
-/// Read-only SQLite connection to the local Space database.
+/// SQLite connection to the local Space database.
 abstract class SpaceDatabase {
-  /// Opens the Space database in read-only mode.
+  /// Opens the Space database.
   ///
   /// If [dbPath] is provided, it overrides the default platform path.
+  /// If [readOnly] is false, opens in read-write mode for write commands.
   /// Throws [SpaceDbException] if the database cannot be opened.
-  static SpaceDatabase open({String? dbPath}) {
+  static SpaceDatabase open({String? dbPath, bool readOnly = true}) {
     final path = dbPath ?? getDefaultDbPath();
 
     if (!File(path).existsSync()) {
@@ -20,7 +21,12 @@ abstract class SpaceDatabase {
     }
 
     try {
-      final db = sqlite3.open(path, mode: OpenMode.readOnly);
+      final mode = readOnly ? OpenMode.readOnly : OpenMode.readWrite;
+      final db = sqlite3.open(path, mode: mode);
+
+      if (!readOnly) {
+        db.execute('PRAGMA busy_timeout = 5000;');
+      }
 
       // Validate that PowerSync tables exist
       final result = db.select(
@@ -52,6 +58,12 @@ abstract class SpaceDatabase {
   /// Executes a SELECT query and returns the first row, or null.
   Map<String, dynamic>? queryOne(String sql, [List<Object?> params = const []]);
 
+  /// Executes an INSERT/UPDATE/DELETE statement.
+  void execute(String sql, [List<Object?> params = const []]);
+
+  /// Runs [body] inside a SQLite transaction.
+  void transaction(void Function() body);
+
   void dispose();
 }
 
@@ -70,6 +82,23 @@ class _SqliteSpaceDatabase implements SpaceDatabase {
   Map<String, dynamic>? queryOne(String sql, [List<Object?> params = const []]) {
     final rows = query(sql, params);
     return rows.isEmpty ? null : rows.first;
+  }
+
+  @override
+  void execute(String sql, [List<Object?> params = const []]) {
+    _db.execute(sql, params);
+  }
+
+  @override
+  void transaction(void Function() body) {
+    _db.execute('BEGIN');
+    try {
+      body();
+      _db.execute('COMMIT');
+    } catch (e) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   @override

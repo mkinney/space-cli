@@ -80,6 +80,44 @@ FROM "Deck" d
 WHERE d.id = ? AND d.deletedAt IS NULL
 ''';
 
+  static const nextDeckMemberPosition = '''
+SELECT COALESCE(MAX(position), -1) + 1 AS nextPosition
+FROM "DeckMember"
+WHERE userId = ? AND deletedAt IS NULL
+''';
+
+  static const nextCardPosition = '''
+SELECT COALESCE(MAX(position), -1) + 1 AS nextPosition
+FROM "Card"
+WHERE deckId = ? AND deletedAt IS NULL
+''';
+
+  // Write queries: bypass PowerSync views (which need the SDK extension)
+  // and write directly to ps_data__* tables + ps_crud for sync.
+
+  static const insertDeckData = '''
+INSERT INTO "ps_data__Deck" (id, data) VALUES (?, ?)
+''';
+
+  static const insertDeckMemberData = '''
+INSERT INTO "ps_data__DeckMember" (id, data) VALUES (?, ?)
+''';
+
+  static const insertCardData = '''
+INSERT INTO "ps_data__Card" (id, data) VALUES (?, ?)
+''';
+
+  /// Inserts a CRUD entry for PowerSync to sync to the server.
+  /// data column format: {"op":"PUT","type":"<Table>","id":"<uuid>","data":{...}}
+  static const insertCrudEntry = '''
+INSERT INTO ps_crud (data, tx_id) VALUES (?, ?)
+''';
+
+  /// Gets the next transaction ID from ps_tx and increments it.
+  static const getNextTxId = '''
+UPDATE ps_tx SET next_tx = next_tx + 1 WHERE id = 1 RETURNING next_tx - 1
+''';
+
   static const repetitionsForDeck30Days = '''
 SELECT r.confidence, r.createdAt
 FROM "Repetition" r
