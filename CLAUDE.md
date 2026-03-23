@@ -26,7 +26,7 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 
 **Database layer** (`lib/src/db/`):
 - `database.dart` — Abstract `SpaceDatabase` interface with `open()` factory. Opens SQLite in read-only mode, validates `ps_data__Deck` table exists.
-- `queries.dart` — All SQL as string constants. Queries use PowerSync views (`"Deck"`, `"Card"`, `"LearningState"`) which auto-extract JSON fields from `ps_data__*` tables.
+- `queries.dart` — All SQL as string constants. Queries use PowerSync views (`"Deck"`, `"Card"`, `"LearningState"`, `"DeckMember"`, `"Repetition"`) which auto-extract JSON fields from `ps_data__*` tables.
 
 **Commands** (`lib/src/commands/`): Each command extends `Command<void>`, receives `SpaceDatabase` via constructor. All support prefix-matching on IDs (e.g. `space cards ck3u` resolves to the full UUID).
 
@@ -52,7 +52,7 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 
 `fsrs.dart`, `card_maturity.dart`, and `utc_datetime.dart` are manual copies from `space-frontend`. Source of truth:
 - `../space-frontend/lib/services/fsrs/fsrs_service.dart` (FSRS constants + formulas)
-- `../space-frontend/lib/core/spaced_repetition/card_maturity_service.dart` (maturity logic)
+- `../space-frontend/lib/services/fsrs/card_maturity_service.dart` (maturity logic)
 - `../space-frontend/lib/data/local/utc_date_time.dart` (UTC parsing)
 
 If the frontend changes these, update the CLI copies accordingly.
