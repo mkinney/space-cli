@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:args/command_runner.dart';
 import 'package:uuid/uuid.dart';
@@ -6,6 +7,20 @@ import 'package:uuid/uuid.dart';
 import '../db/database.dart';
 import '../db/queries.dart';
 import '../formatting/colors.dart';
+
+/// Space-themed default cover images from Unsplash (same as frontend).
+const _defaultCoverImageUrls = [
+  'https://images.unsplash.com/photo-1464802686167-b939a6910659?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1462332420958-a05d1e002413?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1606125784258-570fc63c22c1?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1515705576963-95cad62945b6?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1610296669228-602fa827fc1f?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1608178398319-48f814d0750c?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1484589065579-248aad0d8b13?w=1080&fit=max',
+  'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1080&fit=max',
+];
 
 class AddDeckCommand extends Command<void> {
   AddDeckCommand(this.db) {
@@ -65,7 +80,8 @@ class AddDeckCommand extends Command<void> {
       'createMirrorCard': 0,
       'cardCount': 0,
       'coverImageId': null,
-      'coverImageUrl': null,
+      'coverImageUrl':
+          _defaultCoverImageUrls[Random().nextInt(_defaultCoverImageUrls.length)],
       'createdAt': now,
       'updatedAt': now,
       'deletedAt': null,
