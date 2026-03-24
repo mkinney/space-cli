@@ -113,6 +113,22 @@ INSERT INTO "ps_data__Card" (id, data) VALUES (?, ?)
 INSERT INTO ps_crud (data, tx_id) VALUES (?, ?)
 ''';
 
+  static const cardRawData = '''
+SELECT id, data FROM ps_data__Card WHERE id = ?
+''';
+
+  static const updateCardData = '''
+UPDATE ps_data__Card SET data = ? WHERE id = ?
+''';
+
+  static const resolveCardId = '''
+SELECT id FROM "Card" WHERE id LIKE ? AND deletedAt IS NULL
+''';
+
+  static const cardIdsForDeck = '''
+SELECT id FROM "Card" WHERE deckId = ? AND deletedAt IS NULL ORDER BY position ASC
+''';
+
   /// Gets the next transaction ID from ps_tx and increments it.
   static const getNextTxId = '''
 UPDATE ps_tx SET next_tx = next_tx + 1 WHERE id = 1 RETURNING next_tx - 1

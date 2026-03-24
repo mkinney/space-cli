@@ -6,7 +6,9 @@ import 'package:space_cli/src/commands/add_command.dart';
 import 'package:space_cli/src/commands/card_command.dart';
 import 'package:space_cli/src/commands/cards_command.dart';
 import 'package:space_cli/src/commands/decks_command.dart';
+import 'package:space_cli/src/commands/edit_command.dart';
 import 'package:space_cli/src/commands/export_command.dart';
+import 'package:space_cli/src/commands/reorder_command.dart';
 import 'package:space_cli/src/commands/search_command.dart';
 import 'package:space_cli/src/commands/stats_command.dart';
 import 'package:space_cli/src/db/database.dart';
@@ -51,7 +53,9 @@ Future<void> main(List<String> arguments) async {
     ..addCommand(SearchCommand(readDb))
     ..addCommand(StatsCommand(readDb))
     ..addCommand(ExportCommand(readDb))
-    ..addCommand(AddCommand(writeDb));
+    ..addCommand(AddCommand(writeDb))
+    ..addCommand(EditCommand(writeDb))
+    ..addCommand(ReorderCommand(writeDb));
 
   try {
     await runner.run(filteredArgs);
