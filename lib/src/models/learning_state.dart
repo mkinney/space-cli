@@ -3,17 +3,17 @@ import '../utils/utc_datetime.dart';
 class LearningState {
   const LearningState({
     required this.id,
-    this.userId,
     required this.cardId,
-    this.nextDueDate,
     required this.streakKnown,
+    required this.createdAt,
+    this.userId,
+    this.nextDueDate,
     this.fsrsStability,
     this.fsrsDifficulty,
     this.fsrsState,
     this.fsrsReps,
     this.fsrsLapses,
     this.fsrsLastReview,
-    required this.createdAt,
   });
 
   factory LearningState.fromRow(Map<String, dynamic> row) {
@@ -35,7 +35,9 @@ class LearningState {
       fsrsReps: row['fsrsReps'] as int?,
       fsrsLapses: row['fsrsLapses'] as int?,
       fsrsLastReview: row['fsrsLastReview'] != null
-          ? parseUtcDateTime(row['fsrsLastReview'] as String)
+          ? parseUtcDateTime(
+              row['fsrsLastReview'] as String,
+            )
           : null,
       createdAt: row['createdAt'] != null
           ? parseUtcDateTime(row['createdAt'] as String)

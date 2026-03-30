@@ -1,6 +1,5 @@
-import 'package:test/test.dart';
-
 import 'package:space_cli/src/utils/fsrs.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('calculateRetrievability', () {
@@ -32,12 +31,12 @@ void main() {
 
   group('calculateStrength', () {
     test('returns 0 when stability is 0', () {
-      expect(calculateStrength(0, 1.0), equals(0));
+      expect(calculateStrength(0, 1), equals(0));
     });
 
     test('returns expected value for known inputs', () {
       // S=20, R=1.0 => 20/(20+20)*1.0 = 0.5
-      expect(calculateStrength(20, 1.0), closeTo(0.5, 0.001));
+      expect(calculateStrength(20, 1), closeTo(0.5, 0.001));
     });
 
     test('increases with stability', () {
@@ -48,7 +47,7 @@ void main() {
 
     test('scales linearly with retrievability', () {
       final s1 = calculateStrength(20, 0.5);
-      final s2 = calculateStrength(20, 1.0);
+      final s2 = calculateStrength(20, 1);
       expect(s2, closeTo(s1 * 2, 0.001));
     });
   });

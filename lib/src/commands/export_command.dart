@@ -28,21 +28,29 @@ class ExportCommand extends Command<void> {
   String get description => 'Export a deck as JSON or CSV.';
 
   @override
-  String get invocation => 'space export <deck-id> [--format json|csv]';
+  String get invocation =>
+      'space export <deck-id> [--format json|csv]';
 
   @override
   void run() {
     final args = argResults!.rest;
     if (args.isEmpty) {
       usageException(
-          'Please provide a deck ID. Run "space decks" to list.');
+        'Please provide a deck ID. '
+        'Run "space decks" to list.',
+      );
     }
 
     final deckId = _resolveDeckId(args.first);
-    final deckRow = db.queryOne(Queries.deckById, [deckId]);
+    final deckRow =
+        db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
-      print(red("Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks."));
+      print(
+        red(
+          "Deck '${args.first}' not found. "
+          "Run 'space decks' to list available decks.",
+        ),
+      );
       return;
     }
 
@@ -87,8 +95,12 @@ class ExportCommand extends Command<void> {
   void _exportCsv(List<Map<String, dynamic>> rows) {
     print('front,back');
     for (final row in rows) {
-      final front = _escapeCsv(stripHtml(row['front'] as String? ?? ''));
-      final back = _escapeCsv(stripHtml(row['back'] as String? ?? ''));
+      final front = _escapeCsv(
+        stripHtml(row['front'] as String? ?? ''),
+      );
+      final back = _escapeCsv(
+        stripHtml(row['back'] as String? ?? ''),
+      );
       print('$front,$back');
     }
   }
@@ -103,14 +115,19 @@ class ExportCommand extends Command<void> {
   }
 
   String _resolveDeckId(String partial) {
-    if (partial.length >= 36) return partial;
+    if (partial.length >= 36) {
+      return partial;
+    }
 
     final matches = db.query(
-      'SELECT id FROM "Deck" WHERE id LIKE ? AND deletedAt IS NULL',
+      'SELECT id FROM "Deck" '
+      'WHERE id LIKE ? AND deletedAt IS NULL',
       ['$partial%'],
     );
 
-    if (matches.length == 1) return matches.first['id'] as String;
+    if (matches.length == 1) {
+      return matches.first['id'] as String;
+    }
     return partial;
   }
 }

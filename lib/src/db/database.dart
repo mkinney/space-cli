@@ -8,20 +8,28 @@ import '../utils/platform_paths.dart';
 abstract class SpaceDatabase {
   /// Opens the Space database.
   ///
-  /// If [dbPath] is provided, it overrides the default platform path.
-  /// If [readOnly] is false, opens in read-write mode for write commands.
-  /// Throws [SpaceDbException] if the database cannot be opened.
-  static SpaceDatabase open({String? dbPath, bool readOnly = true}) {
+  /// If [dbPath] is provided, it overrides the default
+  /// platform path.
+  /// If [readOnly] is false, opens in read-write mode for
+  /// write commands.
+  /// Throws [SpaceDbException] if the database cannot be
+  /// opened.
+  static SpaceDatabase open({
+    String? dbPath,
+    bool readOnly = true,
+  }) {
     final path = dbPath ?? getDefaultDbPath();
 
     if (!File(path).existsSync()) {
       throw SpaceDbException(
-        'Database not found at $path. Is the Space app installed?',
+        'Database not found at $path. '
+        'Is the Space app installed?',
       );
     }
 
     try {
-      final mode = readOnly ? OpenMode.readOnly : OpenMode.readWrite;
+      final mode =
+          readOnly ? OpenMode.readOnly : OpenMode.readWrite;
       final db = sqlite3.open(path, mode: mode);
 
       if (!readOnly) {
@@ -30,7 +38,8 @@ abstract class SpaceDatabase {
 
       // Validate that PowerSync tables exist
       final result = db.select(
-        "SELECT name FROM sqlite_master WHERE type='table' "
+        'SELECT name FROM sqlite_master '
+        "WHERE type='table' "
         "AND name='ps_data__Deck'",
       );
       if (result.isEmpty) {
@@ -43,9 +52,11 @@ abstract class SpaceDatabase {
 
       return _SqliteSpaceDatabase(db);
     } on SqliteException catch (e) {
-      if (e.message.contains('locked') || e.message.contains('busy')) {
+      if (e.message.contains('locked') ||
+          e.message.contains('busy')) {
         throw SpaceDbException(
-          'Database is locked. Close the Space app or try again.',
+          'Database is locked. '
+          'Close the Space app or try again.',
         );
       }
       rethrow;
@@ -53,13 +64,23 @@ abstract class SpaceDatabase {
   }
 
   /// Executes a SELECT query and returns rows as maps.
-  List<Map<String, dynamic>> query(String sql, [List<Object?> params = const []]);
+  List<Map<String, dynamic>> query(
+    String sql, [
+    List<Object?> params = const [],
+  ]);
 
-  /// Executes a SELECT query and returns the first row, or null.
-  Map<String, dynamic>? queryOne(String sql, [List<Object?> params = const []]);
+  /// Executes a SELECT query and returns the first row,
+  /// or null.
+  Map<String, dynamic>? queryOne(
+    String sql, [
+    List<Object?> params = const [],
+  ]);
 
   /// Executes an INSERT/UPDATE/DELETE statement.
-  void execute(String sql, [List<Object?> params = const []]);
+  void execute(
+    String sql, [
+    List<Object?> params = const [],
+  ]);
 
   /// Runs [body] inside a SQLite transaction.
   void transaction(void Function() body);
@@ -73,19 +94,30 @@ class _SqliteSpaceDatabase implements SpaceDatabase {
   final Database _db;
 
   @override
-  List<Map<String, dynamic>> query(String sql, [List<Object?> params = const []]) {
+  List<Map<String, dynamic>> query(
+    String sql, [
+    List<Object?> params = const [],
+  ]) {
     final result = _db.select(sql, params);
-    return result.map((row) => Map<String, dynamic>.from(row)).toList();
+    return result
+        .map(Map<String, dynamic>.from)
+        .toList();
   }
 
   @override
-  Map<String, dynamic>? queryOne(String sql, [List<Object?> params = const []]) {
+  Map<String, dynamic>? queryOne(
+    String sql, [
+    List<Object?> params = const [],
+  ]) {
     final rows = query(sql, params);
     return rows.isEmpty ? null : rows.first;
   }
 
   @override
-  void execute(String sql, [List<Object?> params = const []]) {
+  void execute(
+    String sql, [
+    List<Object?> params = const [],
+  ]) {
     _db.execute(sql, params);
   }
 

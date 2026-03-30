@@ -25,9 +25,19 @@ const _defaultCoverImageUrls = [
 class AddDeckCommand extends Command<void> {
   AddDeckCommand(this.db) {
     argParser
-      ..addOption('description', abbr: 'd', help: 'Deck description.')
-      ..addOption('front-language', help: 'Front language code (e.g. en, de).')
-      ..addOption('back-language', help: 'Back language code (e.g. en, de).');
+      ..addOption(
+        'description',
+        abbr: 'd',
+        help: 'Deck description.',
+      )
+      ..addOption(
+        'front-language',
+        help: 'Front language code (e.g. en, de).',
+      )
+      ..addOption(
+        'back-language',
+        help: 'Back language code (e.g. en, de).',
+      );
   }
 
   final SpaceDatabase db;
@@ -62,21 +72,26 @@ class AddDeckCommand extends Command<void> {
     }
     final userId = userRow['userId'] as String;
 
-    final uuid = const Uuid();
+    const uuid = Uuid();
     final deckId = uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
 
-    // Reuse existing DeckMember ID if one exists, to avoid duplicates
+    // Reuse existing DeckMember ID if one exists,
+    // to avoid duplicates
     final existingMember =
         db.queryOne(Queries.existingDeckMember, [deckId, userId]);
     final memberId =
         (existingMember?['id'] as String?) ?? uuid.v4();
 
     // Get next position for DeckMember
-    final posRow = db.queryOne(Queries.nextDeckMemberPosition, [userId]);
-    final position = (posRow?['nextPosition'] as int?) ?? 0;
+    final posRow =
+        db.queryOne(Queries.nextDeckMemberPosition, [userId]);
+    final position =
+        (posRow?['nextPosition'] as int?) ?? 0;
 
     // Build JSON data for ps_data__* tables
+    final coverUrl = _defaultCoverImageUrls[
+        Random().nextInt(_defaultCoverImageUrls.length)];
     final deckData = {
       'name': deckName,
       'description': desc,
@@ -85,8 +100,7 @@ class AddDeckCommand extends Command<void> {
       'createMirrorCard': 0,
       'cardCount': 0,
       'coverImageId': null,
-      'coverImageUrl':
-          _defaultCoverImageUrls[Random().nextInt(_defaultCoverImageUrls.length)],
+      'coverImageUrl': coverUrl,
       'createdAt': now,
       'updatedAt': now,
       'deletedAt': null,
@@ -109,32 +123,35 @@ class AddDeckCommand extends Command<void> {
       final txRow = db.queryOne(Queries.getNextTxId);
       final txId = txRow?['next_tx - 1'] as int?;
 
-      // Write to ps_data__* tables
-      db.execute(Queries.insertDeckData, [deckId, jsonEncode(deckData)]);
-      db.execute(
-        Queries.insertDeckMemberData,
-        [memberId, jsonEncode(memberData)],
-      );
-
-      // Write CRUD entries for PowerSync sync
-      db.execute(Queries.insertCrudEntry, [
-        jsonEncode({
-          'op': 'PUT',
-          'type': 'Deck',
-          'id': deckId,
-          'data': deckData,
-        }),
-        txId,
-      ]);
-      db.execute(Queries.insertCrudEntry, [
-        jsonEncode({
-          'op': 'PUT',
-          'type': 'DeckMember',
-          'id': memberId,
-          'data': memberData,
-        }),
-        txId,
-      ]);
+      db
+        // Write to ps_data__* tables
+        ..execute(
+          Queries.insertDeckData,
+          [deckId, jsonEncode(deckData)],
+        )
+        ..execute(
+          Queries.insertDeckMemberData,
+          [memberId, jsonEncode(memberData)],
+        )
+        // Write CRUD entries for PowerSync sync
+        ..execute(Queries.insertCrudEntry, [
+          jsonEncode({
+            'op': 'PUT',
+            'type': 'Deck',
+            'id': deckId,
+            'data': deckData,
+          }),
+          txId,
+        ])
+        ..execute(Queries.insertCrudEntry, [
+          jsonEncode({
+            'op': 'PUT',
+            'type': 'DeckMember',
+            'id': memberId,
+            'data': memberData,
+          }),
+          txId,
+        ]);
     });
 
     print(green('Deck created: $deckName'));

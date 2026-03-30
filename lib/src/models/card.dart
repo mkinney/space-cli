@@ -7,9 +7,9 @@ class SpaceCard {
     required this.back,
     required this.position,
     required this.deckId,
+    required this.createdAt,
     this.groupId,
     this.mirrorCardId,
-    required this.createdAt,
   });
 
   factory SpaceCard.fromRow(Map<String, dynamic> row) {

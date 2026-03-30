@@ -17,11 +17,12 @@ class DecksCommand extends Command<void> {
   String get name => 'decks';
 
   @override
-  String get description => 'List all decks with card counts and due status.';
+  String get description =>
+      'List all decks with card counts and due status.';
 
   @override
   void run() {
-    final userRows = db.query(Queries.currentUserId, []);
+    final userRows = db.query(Queries.currentUserId);
     if (userRows.isEmpty) {
       print('No user found in database.');
       return;
@@ -61,10 +62,12 @@ class DecksCommand extends Command<void> {
 
     for (final row in activeRows) {
       final deck = Deck.fromRow(row);
-      final actualCount = row['actualCardCount'] as int? ?? 0;
+      final actualCount =
+          row['actualCardCount'] as int? ?? 0;
       final dueCount = row['dueCount'] as int? ?? 0;
 
-      final dueStr = dueCount > 0 ? yellow('$dueCount due') : green('0 due');
+      final dueStr =
+          dueCount > 0 ? yellow('$dueCount due') : green('0 due');
       final nameStr = stripHtml(deck.name);
 
       tableRows.add([
@@ -83,9 +86,12 @@ class DecksCommand extends Command<void> {
       rightAlign: [false, false, true, false, false],
     );
     print('');
-    final summary = StringBuffer('${activeRows.length} deck(s) total');
+    final summary =
+        StringBuffer('${activeRows.length} deck(s) total');
     if (deactivatedCount > 0) {
-      summary.write(', $deactivatedCount deaktivierte Decks');
+      summary.write(
+        ', $deactivatedCount deaktivierte Decks',
+      );
     }
     print(dim(summary.toString()));
   }

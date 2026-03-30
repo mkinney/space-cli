@@ -26,7 +26,7 @@ Future<void> main(List<String> arguments) async {
     } else if (arguments[i].startsWith('--db-path=')) {
       dbPath = arguments[i].substring('--db-path='.length);
     } else if (arguments[i] == '--no-color') {
-      setColorEnabled(false);
+      setColorEnabled(enabled: false);
     } else if (arguments[i] == '--version') {
       print('space-cli 0.1.0');
       exit(0);
@@ -36,7 +36,7 @@ Future<void> main(List<String> arguments) async {
   }
 
   // Use lazy database opening so --help works without a database
-  final readDb = _LazyDatabase(dbPath, readOnly: true);
+  final readDb = _LazyDatabase(dbPath);
   final writeDb = _LazyDatabase(dbPath, readOnly: false);
 
   final runner = CommandRunner<void>(
@@ -60,9 +60,10 @@ Future<void> main(List<String> arguments) async {
   try {
     await runner.run(filteredArgs);
   } on UsageException catch (e) {
-    stderr.writeln(red(e.message));
-    stderr.writeln('');
-    stderr.writeln(e.usage);
+    stderr
+      ..writeln(red(e.message))
+      ..writeln()
+      ..writeln(e.usage);
     exit(64);
   } on SpaceDbException catch (e) {
     stderr.writeln(red('Error: $e'));

@@ -13,13 +13,20 @@ class Ansi {
 
 bool _colorEnabled = true;
 
-void setColorEnabled(bool enabled) => _colorEnabled = enabled;
+void setColorEnabled({required bool enabled}) =>
+    _colorEnabled = enabled;
 
-String bold(String s) => _colorEnabled ? '${Ansi.bold}$s${Ansi.reset}' : s;
-String dim(String s) => _colorEnabled ? '${Ansi.dim}$s${Ansi.reset}' : s;
-String red(String s) => _colorEnabled ? '${Ansi.red}$s${Ansi.reset}' : s;
-String green(String s) => _colorEnabled ? '${Ansi.green}$s${Ansi.reset}' : s;
+String bold(String s) =>
+    _colorEnabled ? '${Ansi.bold}$s${Ansi.reset}' : s;
+String dim(String s) =>
+    _colorEnabled ? '${Ansi.dim}$s${Ansi.reset}' : s;
+String red(String s) =>
+    _colorEnabled ? '${Ansi.red}$s${Ansi.reset}' : s;
+String green(String s) =>
+    _colorEnabled ? '${Ansi.green}$s${Ansi.reset}' : s;
 String yellow(String s) =>
     _colorEnabled ? '${Ansi.yellow}$s${Ansi.reset}' : s;
-String blue(String s) => _colorEnabled ? '${Ansi.blue}$s${Ansi.reset}' : s;
-String cyan(String s) => _colorEnabled ? '${Ansi.cyan}$s${Ansi.reset}' : s;
+String blue(String s) =>
+    _colorEnabled ? '${Ansi.blue}$s${Ansi.reset}' : s;
+String cyan(String s) =>
+    _colorEnabled ? '${Ansi.cyan}$s${Ansi.reset}' : s;

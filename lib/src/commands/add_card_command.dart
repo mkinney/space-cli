@@ -11,8 +11,18 @@ import '../formatting/html_stripper.dart';
 class AddCardCommand extends Command<void> {
   AddCardCommand(this.db) {
     argParser
-      ..addOption('front', abbr: 'f', help: 'Card front text.', mandatory: true)
-      ..addOption('back', abbr: 'b', help: 'Card back text.', mandatory: true);
+      ..addOption(
+        'front',
+        abbr: 'f',
+        help: 'Card front text.',
+        mandatory: true,
+      )
+      ..addOption(
+        'back',
+        abbr: 'b',
+        help: 'Card back text.',
+        mandatory: true,
+      );
   }
 
   final SpaceDatabase db;
@@ -24,7 +34,8 @@ class AddCardCommand extends Command<void> {
   String get description => 'Create a new card in a deck.';
 
   @override
-  String get invocation => 'space add card <deck-id> --front "..." --back "..."';
+  String get invocation =>
+      'space add card <deck-id> --front "..." --back "..."';
 
   @override
   void run() {
@@ -38,8 +49,12 @@ class AddCardCommand extends Command<void> {
     final deckId = _resolveDeckId(args.first);
     final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
-      print(red("Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks."));
+      print(
+        red(
+          "Deck '${args.first}' not found. "
+          "Run 'space decks' to list available decks.",
+        ),
+      );
       return;
     }
 
@@ -70,19 +85,22 @@ class AddCardCommand extends Command<void> {
       final txRow = db.queryOne(Queries.getNextTxId);
       final txId = txRow?['next_tx - 1'] as int?;
 
-      // Write to ps_data__Card
-      db.execute(Queries.insertCardData, [cardId, jsonEncode(cardData)]);
-
-      // Write CRUD entry for PowerSync sync
-      db.execute(Queries.insertCrudEntry, [
-        jsonEncode({
-          'op': 'PUT',
-          'type': 'Card',
-          'id': cardId,
-          'data': cardData,
-        }),
-        txId,
-      ]);
+      db
+        // Write to ps_data__Card
+        ..execute(
+          Queries.insertCardData,
+          [cardId, jsonEncode(cardData)],
+        )
+        // Write CRUD entry for PowerSync sync
+        ..execute(Queries.insertCrudEntry, [
+          jsonEncode({
+            'op': 'PUT',
+            'type': 'Card',
+            'id': cardId,
+            'data': cardData,
+          }),
+          txId,
+        ]);
     });
 
     final deckName = stripHtml(deckRow['name'] as String? ?? 'Deck');
@@ -91,14 +109,18 @@ class AddCardCommand extends Command<void> {
   }
 
   String _resolveDeckId(String partial) {
-    if (partial.length >= 36) return partial;
+    if (partial.length >= 36) {
+      return partial;
+    }
 
     final matches = db.query(
       'SELECT id FROM "Deck" WHERE id LIKE ? AND deletedAt IS NULL',
       ['$partial%'],
     );
 
-    if (matches.length == 1) return matches.first['id'] as String;
+    if (matches.length == 1) {
+      return matches.first['id'] as String;
+    }
     return partial;
   }
 }

@@ -4,11 +4,11 @@ class Deck {
   const Deck({
     required this.id,
     required this.name,
+    required this.cardCount,
+    required this.createdAt,
     this.description,
     this.frontLanguage,
     this.backLanguage,
-    required this.cardCount,
-    required this.createdAt,
   });
 
   factory Deck.fromRow(Map<String, dynamic> row) {

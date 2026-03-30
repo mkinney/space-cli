@@ -26,14 +26,22 @@ class CardsCommand extends Command<void> {
   void run() {
     final args = argResults!.rest;
     if (args.isEmpty) {
-      usageException('Please provide a deck ID. Run "space decks" to list.');
+      usageException(
+        'Please provide a deck ID. '
+        'Run "space decks" to list.',
+      );
     }
 
     final deckId = _resolveDeckId(args.first);
-    final deckRow = db.queryOne(Queries.deckById, [deckId]);
+    final deckRow =
+        db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
-      print(red("Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks."));
+      print(
+        red(
+          "Deck '${args.first}' not found. "
+          "Run 'space decks' to list available decks.",
+        ),
+      );
       return;
     }
 
@@ -55,8 +63,10 @@ class CardsCommand extends Command<void> {
       if (row['nextDueDate'] == null) {
         dueStr = cyan('New');
       } else {
-        final dueDate = parseUtcDateTime(row['nextDueDate'] as String);
-        if (dueDate.isBefore(now) || dueDate.isAtSameMomentAs(now)) {
+        final dueDate =
+            parseUtcDateTime(row['nextDueDate'] as String);
+        if (dueDate.isBefore(now) ||
+            dueDate.isAtSameMomentAs(now)) {
           dueStr = yellow('Due now');
         } else {
           final diff = dueDate.difference(now);
@@ -78,7 +88,9 @@ class CardsCommand extends Command<void> {
     }
 
     print('');
-    print(bold(stripHtml(deckRow['name'] as String? ?? 'Deck')));
+    print(
+      bold(stripHtml(deckRow['name'] as String? ?? 'Deck')),
+    );
     print('');
     printTable(
       headers: ['ID', 'Front', 'Due'],
@@ -90,14 +102,19 @@ class CardsCommand extends Command<void> {
 
   /// Resolves a partial deck ID (prefix match) to the full ID.
   String _resolveDeckId(String partial) {
-    if (partial.length >= 36) return partial;
+    if (partial.length >= 36) {
+      return partial;
+    }
 
     final matches = db.query(
-      'SELECT id FROM "Deck" WHERE id LIKE ? AND deletedAt IS NULL',
+      'SELECT id FROM "Deck" '
+      'WHERE id LIKE ? AND deletedAt IS NULL',
       ['$partial%'],
     );
 
-    if (matches.length == 1) return matches.first['id'] as String;
+    if (matches.length == 1) {
+      return matches.first['id'] as String;
+    }
     return partial;
   }
 }

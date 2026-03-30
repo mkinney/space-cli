@@ -16,7 +16,8 @@ class SearchCommand extends Command<void> {
   String get name => 'search';
 
   @override
-  String get description => 'Search across all cards (front + back).';
+  String get description =>
+      'Search across all cards (front + back).';
 
   @override
   String get invocation => 'space search <query>';
@@ -30,7 +31,8 @@ class SearchCommand extends Command<void> {
 
     final query = args.join(' ');
     final pattern = '%$query%';
-    final rows = db.query(Queries.searchCards, [pattern, pattern]);
+    final rows =
+        db.query(Queries.searchCards, [pattern, pattern]);
 
     if (rows.isEmpty) {
       print("No cards matching '$query'.");
@@ -42,7 +44,8 @@ class SearchCommand extends Command<void> {
     for (final row in rows) {
       final card = SpaceCard.fromRow(row);
       final front = stripHtml(card.front);
-      final deckName = stripHtml(row['deckName'] as String? ?? '');
+      final deckName =
+          stripHtml(row['deckName'] as String? ?? '');
 
       tableRows.add([
         card.id.substring(0, 8),

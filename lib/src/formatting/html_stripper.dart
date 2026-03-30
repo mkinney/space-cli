@@ -1,7 +1,7 @@
 /// Strips HTML tags and decodes common HTML entities from a string.
 String stripHtml(String html) {
   // Remove HTML tags
-  var result = html.replaceAll(RegExp(r'<[^>]*>'), '');
+  var result = html.replaceAll(RegExp('<[^>]*>'), '');
 
   // Decode common HTML entities
   result = result

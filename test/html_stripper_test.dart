@@ -1,6 +1,5 @@
-import 'package:test/test.dart';
-
 import 'package:space_cli/src/formatting/html_stripper.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('stripHtml', () {

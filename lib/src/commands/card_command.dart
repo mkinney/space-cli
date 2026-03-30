@@ -43,17 +43,29 @@ class CardCommand extends Command<void> {
 
     print('');
     printKeyValue('ID', row['id'] as String);
-    printKeyValue('Deck ID', row['deckId'] as String? ?? 'N/A');
+    printKeyValue(
+      'Deck ID',
+      row['deckId'] as String? ?? 'N/A',
+    );
     printKeyValue('Position', '${row['position'] ?? 0}');
     print('');
-    printKeyValue('Front', stripHtml(row['front'] as String? ?? ''));
-    printKeyValue('Back', stripHtml(row['back'] as String? ?? ''));
+    printKeyValue(
+      'Front',
+      stripHtml(row['front'] as String? ?? ''),
+    );
+    printKeyValue(
+      'Back',
+      stripHtml(row['back'] as String? ?? ''),
+    );
 
     if (row['groupId'] != null) {
       printKeyValue('Group', row['groupId'] as String);
     }
     if (row['mirrorCardId'] != null) {
-      printKeyValue('Mirror Card', row['mirrorCardId'] as String);
+      printKeyValue(
+        'Mirror Card',
+        row['mirrorCardId'] as String,
+      );
     }
 
     print('');
@@ -62,7 +74,8 @@ class CardCommand extends Command<void> {
     if (row['lsId'] == null) {
       print(dim('  No learning state (new card)'));
     } else {
-      final streakKnown = (row['streakKnown'] as int?) ?? 0;
+      final streakKnown =
+          (row['streakKnown'] as int?) ?? 0;
       final fsrsStability = row['fsrsStability'] != null
           ? (row['fsrsStability'] as num).toDouble()
           : null;
@@ -78,26 +91,51 @@ class CardCommand extends Command<void> {
       printKeyValue('  Streak Known', '$streakKnown');
 
       if (row['nextDueDate'] != null) {
-        final dueDate = parseUtcDateTime(row['nextDueDate'] as String);
+        final dueDate =
+            parseUtcDateTime(row['nextDueDate'] as String);
         final now = DateTime.now().toUtc();
-        final isDue = dueDate.isBefore(now) || dueDate.isAtSameMomentAs(now);
-        final dueStr = dateFormat.format(dueDate.toLocal());
-        printKeyValue('  Due', isDue ? yellow(dueStr) : green(dueStr));
+        final isDue =
+            dueDate.isBefore(now) ||
+            dueDate.isAtSameMomentAs(now);
+        final dueStr =
+            dateFormat.format(dueDate.toLocal());
+        printKeyValue(
+          '  Due',
+          isDue ? yellow(dueStr) : green(dueStr),
+        );
       }
 
       if (fsrsStability != null) {
-        printKeyValue('  Stability', '${fsrsStability.toStringAsFixed(1)} days');
+        printKeyValue(
+          '  Stability',
+          '${fsrsStability.toStringAsFixed(1)} days',
+        );
 
         // Calculate current retrievability
         if (row['fsrsLastReview'] != null) {
-          final lastReview =
-              parseUtcDateTime(row['fsrsLastReview'] as String);
+          final lastReview = parseUtcDateTime(
+            row['fsrsLastReview'] as String,
+          );
           final elapsed =
-              DateTime.now().toUtc().difference(lastReview).inHours / 24.0;
-          final r = calculateRetrievability(fsrsStability, elapsed);
-          final strength = calculateStrength(fsrsStability, r);
-          printKeyValue('  Retrievability', '${(r * 100).toStringAsFixed(1)}%');
-          printKeyValue('  Strength', '${(strength * 100).toStringAsFixed(1)}%');
+              DateTime.now()
+                  .toUtc()
+                  .difference(lastReview)
+                  .inHours /
+              24.0;
+          final r = calculateRetrievability(
+            fsrsStability,
+            elapsed,
+          );
+          final strength =
+              calculateStrength(fsrsStability, r);
+          printKeyValue(
+            '  Retrievability',
+            '${(r * 100).toStringAsFixed(1)}%',
+          );
+          printKeyValue(
+            '  Strength',
+            '${(strength * 100).toStringAsFixed(1)}%',
+          );
         }
       }
 
@@ -111,21 +149,29 @@ class CardCommand extends Command<void> {
         printKeyValue('  Reps', '${row['fsrsReps']}');
       }
       if (row['fsrsLapses'] != null) {
-        printKeyValue('  Lapses', '${row['fsrsLapses']}');
+        printKeyValue(
+          '  Lapses',
+          '${row['fsrsLapses']}',
+        );
       }
     }
     print('');
   }
 
   String _resolveCardId(String partial) {
-    if (partial.length >= 36) return partial;
+    if (partial.length >= 36) {
+      return partial;
+    }
 
     final matches = db.query(
-      'SELECT id FROM "Card" WHERE id LIKE ? AND deletedAt IS NULL',
+      'SELECT id FROM "Card" '
+      'WHERE id LIKE ? AND deletedAt IS NULL',
       ['$partial%'],
     );
 
-    if (matches.length == 1) return matches.first['id'] as String;
+    if (matches.length == 1) {
+      return matches.first['id'] as String;
+    }
     return partial;
   }
 }
