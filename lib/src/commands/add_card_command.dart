@@ -22,6 +22,11 @@ class AddCardCommand extends Command<void> {
         abbr: 'b',
         help: 'Card back text.',
         mandatory: true,
+      )
+      ..addOption(
+        'group',
+        abbr: 'g',
+        help: 'Group ID to add the card to.',
       );
   }
 
@@ -60,6 +65,24 @@ class AddCardCommand extends Command<void> {
 
     final front = argResults!.option('front')!;
     final back = argResults!.option('back')!;
+    final groupPartial = argResults!.option('group');
+
+    String? groupId;
+    if (groupPartial != null) {
+      groupId = _resolveGroupId(groupPartial, deckId);
+      final groupRow = db.queryOne(
+        'SELECT id FROM "CardGroup" WHERE id = ? AND deckId = ?',
+        [groupId, deckId],
+      );
+      if (groupRow == null) {
+        print(
+          red(
+            "Group '$groupPartial' not found in this deck.",
+          ),
+        );
+        return;
+      }
+    }
 
     final cardId = const Uuid().v4();
     final now = DateTime.now().toUtc().toIso8601String();
@@ -74,7 +97,7 @@ class AddCardCommand extends Command<void> {
       'position': position,
       'mirrorCardId': null,
       'deckId': deckId,
-      'groupId': null,
+      'groupId': groupId,
       'createdAt': now,
       'updatedAt': now,
       'deletedAt': null,
@@ -106,6 +129,22 @@ class AddCardCommand extends Command<void> {
     final deckName = stripHtml(deckRow['name'] as String? ?? 'Deck');
     print(green('Card created in "$deckName"'));
     print('ID: ${cardId.substring(0, 8)} ($cardId)');
+  }
+
+  String _resolveGroupId(String partial, String deckId) {
+    if (partial.length >= 36) {
+      return partial;
+    }
+
+    final matches = db.query(
+      Queries.resolveGroupId,
+      ['$partial%', deckId],
+    );
+
+    if (matches.length == 1) {
+      return matches.first['id'] as String;
+    }
+    return partial;
   }
 
   String _resolveDeckId(String partial) {

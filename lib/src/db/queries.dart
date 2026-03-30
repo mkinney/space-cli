@@ -174,6 +174,11 @@ SELECT id FROM "Card"
 WHERE id LIKE ? AND deletedAt IS NULL
 ''';
 
+  static const resolveGroupId = '''
+SELECT id FROM "CardGroup"
+WHERE id LIKE ? AND deckId = ?
+''';
+
   static const cardIdsForDeck = '''
 SELECT id FROM "Card"
 WHERE deckId = ? AND deletedAt IS NULL
