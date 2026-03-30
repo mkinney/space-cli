@@ -64,8 +64,13 @@ class AddDeckCommand extends Command<void> {
 
     final uuid = const Uuid();
     final deckId = uuid.v4();
-    final memberId = uuid.v4();
     final now = DateTime.now().toUtc().toIso8601String();
+
+    // Reuse existing DeckMember ID if one exists, to avoid duplicates
+    final existingMember =
+        db.queryOne(Queries.existingDeckMember, [deckId, userId]);
+    final memberId =
+        (existingMember?['id'] as String?) ?? uuid.v4();
 
     // Get next position for DeckMember
     final posRow = db.queryOne(Queries.nextDeckMemberPosition, [userId]);

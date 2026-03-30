@@ -100,7 +100,13 @@ INSERT INTO "ps_data__Deck" (id, data) VALUES (?, ?)
 ''';
 
   static const insertDeckMemberData = '''
-INSERT INTO "ps_data__DeckMember" (id, data) VALUES (?, ?)
+INSERT OR REPLACE INTO "ps_data__DeckMember" (id, data) VALUES (?, ?)
+''';
+
+  static const existingDeckMember = '''
+SELECT id FROM "DeckMember"
+WHERE deckId = ? AND userId = ? AND deletedAt IS NULL
+LIMIT 1
 ''';
 
   static const insertCardData = '''
