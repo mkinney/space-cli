@@ -125,7 +125,7 @@ WHERE deckId = ? AND deletedAt IS NULL
   // tables + ps_crud for sync.
 
   static const insertDeckData = '''
-INSERT INTO "ps_data__Deck" (id, data) VALUES (?, ?)
+INSERT OR REPLACE INTO "ps_data__Deck" (id, data) VALUES (?, ?)
 ''';
 
   static const insertDeckMemberData = '''
@@ -140,7 +140,7 @@ LIMIT 1
 ''';
 
   static const insertCardData = '''
-INSERT INTO "ps_data__Card" (id, data) VALUES (?, ?)
+INSERT OR REPLACE INTO "ps_data__Card" (id, data) VALUES (?, ?)
 ''';
 
   static const nextCardGroupPosition = '''
@@ -151,7 +151,7 @@ WHERE deckId = ?
 ''';
 
   static const insertCardGroupData = '''
-INSERT INTO "ps_data__CardGroup" (id, data) VALUES (?, ?)
+INSERT OR REPLACE INTO "ps_data__CardGroup" (id, data) VALUES (?, ?)
 ''';
 
   /// Inserts a CRUD entry for PowerSync to sync to the
