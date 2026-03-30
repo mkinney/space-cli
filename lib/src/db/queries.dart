@@ -147,7 +147,7 @@ INSERT INTO "ps_data__Card" (id, data) VALUES (?, ?)
 SELECT COALESCE(MAX(position), -1) + 1
   AS nextPosition
 FROM "CardGroup"
-WHERE deckId = ? AND deletedAt IS NULL
+WHERE deckId = ?
 ''';
 
   static const insertCardGroupData = '''
