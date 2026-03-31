@@ -11,8 +11,7 @@ void printTable({
   }
 
   final colCount = headers.length;
-  final widths =
-      List<int>.generate(colCount, (i) => headers[i].length);
+  final widths = List<int>.generate(colCount, (i) => headers[i].length);
 
   for (final row in rows) {
     for (var i = 0; i < colCount && i < row.length; i++) {
@@ -34,12 +33,9 @@ void printTable({
     int width, {
     bool right = false,
   }) {
-    final truncated = s.length > width
-        ? '${s.substring(0, width - 1)}\u2026'
-        : s;
-    return right
-        ? truncated.padLeft(width)
-        : truncated.padRight(width);
+    final truncated =
+        s.length > width ? '${s.substring(0, width - 1)}\u2026' : s;
+    return right ? truncated.padLeft(width) : truncated.padRight(width);
   }
 
   // Header
@@ -69,9 +65,8 @@ void printTable({
       if (i > 0) {
         line.write('  ');
       }
-      final isRight = rightAlign != null &&
-          i < rightAlign.length &&
-          rightAlign[i];
+      final isRight =
+          rightAlign != null && i < rightAlign.length && rightAlign[i];
       line.write(
         pad(
           i < row.length ? row[i] : '',

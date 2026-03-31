@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'package:args/command_runner.dart';
 import 'package:uuid/uuid.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../utils/id_resolver.dart';
 
-class AddGroupCommand extends Command<void> {
-  AddGroupCommand(this.db) {
+class GroupCreateCommand extends Command<void> {
+  GroupCreateCommand(this.db) {
     argParser
       ..addOption(
         'name',
@@ -38,13 +39,13 @@ class AddGroupCommand extends Command<void> {
   final SpaceDatabase db;
 
   @override
-  String get name => 'group';
+  String get name => 'create';
 
   @override
   String get description => 'Create a new group in a deck.';
 
   @override
-  String get invocation => 'space add group <deck-id> --name "..."';
+  String get invocation => 'space group create <deck-id> --name "..."';
 
   @override
   void run() {
@@ -52,17 +53,17 @@ class AddGroupCommand extends Command<void> {
     if (args.isEmpty) {
       usageException(
         'Please provide a deck ID. '
-        'Run "space decks" to list decks.',
+        'Run "space deck list" to list decks.',
       );
     }
 
-    final deckId = _resolveDeckId(args.first);
+    final deckId = resolveDeckId(db, args.first);
     final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
       print(
         red(
           "Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks.",
+          "Run 'space deck list' to list available decks.",
         ),
       );
       return;
@@ -119,22 +120,5 @@ class AddGroupCommand extends Command<void> {
     print(
       'ID: ${groupId.substring(0, 8)} ($groupId)',
     );
-  }
-
-  String _resolveDeckId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches = db.query(
-      'SELECT id FROM "Deck" '
-      'WHERE id LIKE ? AND deletedAt IS NULL',
-      ['$partial%'],
-    );
-
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
   }
 }

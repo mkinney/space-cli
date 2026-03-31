@@ -31,6 +31,5 @@ double calculateStrength(
   double stability,
   double retrievability,
 ) {
-  return (stability / (stability + 20.0)) *
-      retrievability;
+  return (stability / (stability + 20.0)) * retrievability;
 }

@@ -192,6 +192,52 @@ UPDATE ps_tx SET next_tx = next_tx + 1
 WHERE id = 1 RETURNING next_tx - 1
 ''';
 
+  static const groupsForDeck = '''
+SELECT cg.id, cg.name, cg.color, cg.icon,
+  cg.frontLanguage, cg.backLanguage,
+  cg.deckId, cg.position, cg.createdAt,
+  (SELECT COUNT(*) FROM "Card" c
+   WHERE c.groupId = cg.id
+     AND c.deletedAt IS NULL) AS cardCount
+FROM "CardGroup" cg
+WHERE cg.deckId = ? AND cg.deletedAt IS NULL
+ORDER BY cg.position ASC
+''';
+
+  static const groupById = '''
+SELECT cg.id, cg.name, cg.color, cg.icon,
+  cg.frontLanguage, cg.backLanguage,
+  cg.deckId, cg.position, cg.createdAt
+FROM "CardGroup" cg
+WHERE cg.id = ? AND cg.deletedAt IS NULL
+''';
+
+  static const cardsForGroup = '''
+SELECT c.id, c.front, c.back, c.position,
+  c.deckId, c.groupId,
+  c.mirrorCardId, c.createdAt,
+  ls.nextDueDate, ls.fsrsStability,
+  ls.fsrsState, ls.streakKnown,
+  ls.fsrsDifficulty, ls.fsrsReps,
+  ls.fsrsLapses, ls.fsrsLastReview
+FROM "Card" c
+LEFT JOIN "LearningState" ls ON ls.cardId = c.id
+  AND ls.createdAt = (
+    SELECT MAX(ls2.createdAt)
+    FROM "LearningState" ls2
+    WHERE ls2.cardId = c.id)
+WHERE c.groupId = ? AND c.deletedAt IS NULL
+ORDER BY c.position ASC
+''';
+
+  static const cardGroupRawData = '''
+SELECT id, data FROM ps_data__CardGroup WHERE id = ?
+''';
+
+  static const updateCardGroupData = '''
+UPDATE ps_data__CardGroup SET data = ? WHERE id = ?
+''';
+
   static const repetitionsForDeck30Days = '''
 SELECT r.confidence, r.createdAt
 FROM "Repetition" r

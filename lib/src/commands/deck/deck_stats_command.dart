@@ -1,17 +1,18 @@
 import 'package:args/command_runner.dart';
 import 'package:intl/intl.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
-import '../formatting/table_printer.dart';
-import '../utils/card_maturity.dart';
-import '../utils/fsrs.dart';
-import '../utils/utc_datetime.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../formatting/table_printer.dart';
+import '../../utils/card_maturity.dart';
+import '../../utils/fsrs.dart';
+import '../../utils/id_resolver.dart';
+import '../../utils/utc_datetime.dart';
 
-class StatsCommand extends Command<void> {
-  StatsCommand(this.db);
+class DeckStatsCommand extends Command<void> {
+  DeckStatsCommand(this.db);
 
   final SpaceDatabase db;
 
@@ -22,7 +23,7 @@ class StatsCommand extends Command<void> {
   String get description => 'Show learning statistics for a deck.';
 
   @override
-  String get invocation => 'space stats <deck-id>';
+  String get invocation => 'space deck stats <deck-id>';
 
   @override
   void run() {
@@ -30,18 +31,17 @@ class StatsCommand extends Command<void> {
     if (args.isEmpty) {
       usageException(
         'Please provide a deck ID. '
-        'Run "space decks" to list.',
+        'Run "space deck list" to list.',
       );
     }
 
-    final deckId = _resolveDeckId(args.first);
-    final deckRow =
-        db.queryOne(Queries.deckById, [deckId]);
+    final deckId = resolveDeckId(db, args.first);
+    final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
       print(
         red(
           "Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks.",
+          "Run 'space deck list' to list available decks.",
         ),
       );
       return;
@@ -73,8 +73,7 @@ class StatsCommand extends Command<void> {
     var dueCount = 0;
 
     for (final row in cards) {
-      final streakKnown =
-          (row['streakKnown'] as int?) ?? 0;
+      final streakKnown = (row['streakKnown'] as int?) ?? 0;
       final fsrsStability = row['fsrsStability'] != null
           ? (row['fsrsStability'] as num).toDouble()
           : null;
@@ -104,15 +103,13 @@ class StatsCommand extends Command<void> {
         final lastReview = parseUtcDateTime(
           row['fsrsLastReview'] as String,
         );
-        final elapsed =
-            now.difference(lastReview).inHours / 24.0;
+        final elapsed = now.difference(lastReview).inHours / 24.0;
         final r = calculateRetrievability(
           fsrsStability,
           elapsed,
         );
         totalRetrievability += r;
-        totalStrength +=
-            calculateStrength(fsrsStability, r);
+        totalStrength += calculateStrength(fsrsStability, r);
         cardsWithStability++;
       }
 
@@ -120,10 +117,8 @@ class StatsCommand extends Command<void> {
       if (row['nextDueDate'] == null) {
         dueCount++;
       } else {
-        final dueDate =
-            parseUtcDateTime(row['nextDueDate'] as String);
-        if (dueDate.isBefore(now) ||
-            dueDate.isAtSameMomentAs(now)) {
+        final dueDate = parseUtcDateTime(row['nextDueDate'] as String);
+        if (dueDate.isBefore(now) || dueDate.isAtSameMomentAs(now)) {
           dueCount++;
         }
       }
@@ -150,8 +145,7 @@ class StatsCommand extends Command<void> {
     );
 
     if (cardsWithStability > 0) {
-      final avgR =
-          totalRetrievability / cardsWithStability;
+      final avgR = totalRetrievability / cardsWithStability;
       final avgS = totalStrength / cardsWithStability;
       printKeyValue(
         'Avg Retrievability',
@@ -167,9 +161,8 @@ class StatsCommand extends Command<void> {
     print('');
     print(bold('Review History (30 days)'));
 
-    final thirtyDaysAgo = now
-        .subtract(const Duration(days: 30))
-        .toIso8601String();
+    final thirtyDaysAgo =
+        now.subtract(const Duration(days: 30)).toIso8601String();
     final reps = db.query(
       Queries.repetitionsForDeck30Days,
       [deckId, thirtyDaysAgo],
@@ -184,8 +177,7 @@ class StatsCommand extends Command<void> {
       // Group by day
       final byDay = <String, int>{};
       for (final rep in reps) {
-        final confidence =
-            rep['confidence'] as String?;
+        final confidence = rep['confidence'] as String?;
         if (confidence == 'known') {
           knownCount++;
         } else {
@@ -208,8 +200,7 @@ class StatsCommand extends Command<void> {
       printKeyValue('  Unknown', red('$unknownCount'));
 
       if (reps.isNotEmpty) {
-        final accuracy =
-            knownCount / reps.length * 100;
+        final accuracy = knownCount / reps.length * 100;
         printKeyValue(
           '  Accuracy',
           '${accuracy.toStringAsFixed(1)}%',
@@ -229,30 +220,11 @@ class StatsCommand extends Command<void> {
     final pct = total > 0 ? count / total : 0.0;
     const barWidth = 30;
     final filled = (pct * barWidth).round();
-    final bar =
-        '\u2588' * filled + '\u2591' * (barWidth - filled);
-    final pctStr =
-        '${(pct * 100).toStringAsFixed(0)}%'.padLeft(4);
+    final bar = '\u2588' * filled + '\u2591' * (barWidth - filled);
+    final pctStr = '${(pct * 100).toStringAsFixed(0)}%'.padLeft(4);
     print(
       '  ${label.padRight(10)} ${colorFn(bar)}'
       ' $pctStr  ($count)',
     );
-  }
-
-  String _resolveDeckId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches = db.query(
-      'SELECT id FROM "Deck" '
-      'WHERE id LIKE ? AND deletedAt IS NULL',
-      ['$partial%'],
-    );
-
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
   }
 }

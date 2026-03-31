@@ -28,8 +28,7 @@ abstract class SpaceDatabase {
     }
 
     try {
-      final mode =
-          readOnly ? OpenMode.readOnly : OpenMode.readWrite;
+      final mode = readOnly ? OpenMode.readOnly : OpenMode.readWrite;
       final db = sqlite3.open(path, mode: mode);
 
       if (!readOnly) {
@@ -52,8 +51,7 @@ abstract class SpaceDatabase {
 
       return _SqliteSpaceDatabase(db);
     } on SqliteException catch (e) {
-      if (e.message.contains('locked') ||
-          e.message.contains('busy')) {
+      if (e.message.contains('locked') || e.message.contains('busy')) {
         throw SpaceDbException(
           'Database is locked. '
           'Close the Space app or try again.',
@@ -99,9 +97,7 @@ class _SqliteSpaceDatabase implements SpaceDatabase {
     List<Object?> params = const [],
   ]) {
     final result = _db.select(sql, params);
-    return result
-        .map(Map<String, dynamic>.from)
-        .toList();
+    return result.map(Map<String, dynamic>.from).toList();
   }
 
   @override

@@ -21,8 +21,7 @@ CardMaturity computeMaturity({
 }) {
   // New card detection
   if (fsrsState != null) {
-    if (fsrsState == 0 &&
-        (streakKnown == null || streakKnown == 0)) {
+    if (fsrsState == 0 && (streakKnown == null || streakKnown == 0)) {
       return CardMaturity.newCard;
     }
   } else if (streakKnown == null || streakKnown == 0) {

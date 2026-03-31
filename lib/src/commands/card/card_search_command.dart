@@ -1,14 +1,14 @@
 import 'package:args/command_runner.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
-import '../formatting/table_printer.dart';
-import '../models/card.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../formatting/table_printer.dart';
+import '../../models/card.dart';
 
-class SearchCommand extends Command<void> {
-  SearchCommand(this.db);
+class CardSearchCommand extends Command<void> {
+  CardSearchCommand(this.db);
 
   final SpaceDatabase db;
 
@@ -16,11 +16,10 @@ class SearchCommand extends Command<void> {
   String get name => 'search';
 
   @override
-  String get description =>
-      'Search across all cards (front + back).';
+  String get description => 'Search across all cards (front + back).';
 
   @override
-  String get invocation => 'space search <query>';
+  String get invocation => 'space card search <query>';
 
   @override
   void run() {
@@ -31,8 +30,7 @@ class SearchCommand extends Command<void> {
 
     final query = args.join(' ');
     final pattern = '%$query%';
-    final rows =
-        db.query(Queries.searchCards, [pattern, pattern]);
+    final rows = db.query(Queries.searchCards, [pattern, pattern]);
 
     if (rows.isEmpty) {
       print("No cards matching '$query'.");
@@ -44,8 +42,7 @@ class SearchCommand extends Command<void> {
     for (final row in rows) {
       final card = SpaceCard.fromRow(row);
       final front = stripHtml(card.front);
-      final deckName =
-          stripHtml(row['deckName'] as String? ?? '');
+      final deckName = stripHtml(row['deckName'] as String? ?? '');
 
       tableRows.add([
         card.id.substring(0, 8),

@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'package:args/command_runner.dart';
 import 'package:uuid/uuid.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../utils/id_resolver.dart';
 
-class AddCardCommand extends Command<void> {
-  AddCardCommand(this.db) {
+class CardCreateCommand extends Command<void> {
+  CardCreateCommand(this.db) {
     argParser
       ..addOption(
         'front',
@@ -33,31 +34,32 @@ class AddCardCommand extends Command<void> {
   final SpaceDatabase db;
 
   @override
-  String get name => 'card';
+  String get name => 'create';
 
   @override
   String get description => 'Create a new card in a deck.';
 
   @override
   String get invocation =>
-      'space add card <deck-id> --front "..." --back "..."';
+      'space card create <deck-id> --front "..." --back "..."';
 
   @override
   void run() {
     final args = argResults!.rest;
     if (args.isEmpty) {
       usageException(
-        'Please provide a deck ID. Run "space decks" to list decks.',
+        'Please provide a deck ID. '
+        'Run "space deck list" to list decks.',
       );
     }
 
-    final deckId = _resolveDeckId(args.first);
+    final deckId = resolveDeckId(db, args.first);
     final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
       print(
         red(
           "Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks.",
+          "Run 'space deck list' to list available decks.",
         ),
       );
       return;
@@ -69,7 +71,7 @@ class AddCardCommand extends Command<void> {
 
     String? groupId;
     if (groupPartial != null) {
-      groupId = _resolveGroupId(groupPartial, deckId);
+      groupId = resolveGroupId(db, groupPartial, deckId);
       final groupRow = db.queryOne(
         'SELECT id FROM "CardGroup" WHERE id = ? AND deckId = ?',
         [groupId, deckId],
@@ -129,37 +131,5 @@ class AddCardCommand extends Command<void> {
     final deckName = stripHtml(deckRow['name'] as String? ?? 'Deck');
     print(green('Card created in "$deckName"'));
     print('ID: ${cardId.substring(0, 8)} ($cardId)');
-  }
-
-  String _resolveGroupId(String partial, String deckId) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches = db.query(
-      Queries.resolveGroupId,
-      ['$partial%', deckId],
-    );
-
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
-  }
-
-  String _resolveDeckId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches = db.query(
-      'SELECT id FROM "Deck" WHERE id LIKE ? AND deletedAt IS NULL',
-      ['$partial%'],
-    );
-
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
   }
 }

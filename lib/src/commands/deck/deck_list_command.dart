@@ -1,24 +1,23 @@
 import 'package:args/command_runner.dart';
 import 'package:intl/intl.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
-import '../formatting/table_printer.dart';
-import '../models/deck.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../formatting/table_printer.dart';
+import '../../models/deck.dart';
 
-class DecksCommand extends Command<void> {
-  DecksCommand(this.db);
+class DeckListCommand extends Command<void> {
+  DeckListCommand(this.db);
 
   final SpaceDatabase db;
 
   @override
-  String get name => 'decks';
+  String get name => 'list';
 
   @override
-  String get description =>
-      'List all decks with card counts and due status.';
+  String get description => 'List all decks with card counts and due status.';
 
   @override
   void run() {
@@ -62,12 +61,10 @@ class DecksCommand extends Command<void> {
 
     for (final row in activeRows) {
       final deck = Deck.fromRow(row);
-      final actualCount =
-          row['actualCardCount'] as int? ?? 0;
+      final actualCount = row['actualCardCount'] as int? ?? 0;
       final dueCount = row['dueCount'] as int? ?? 0;
 
-      final dueStr =
-          dueCount > 0 ? yellow('$dueCount due') : green('0 due');
+      final dueStr = dueCount > 0 ? yellow('$dueCount due') : green('0 due');
       final nameStr = stripHtml(deck.name);
 
       tableRows.add([
@@ -86,8 +83,7 @@ class DecksCommand extends Command<void> {
       rightAlign: [false, false, true, false, false],
     );
     print('');
-    final summary =
-        StringBuffer('${activeRows.length} deck(s) total');
+    final summary = StringBuffer('${activeRows.length} deck(s) total');
     if (deactivatedCount > 0) {
       summary.write(
         ', $deactivatedCount deaktivierte Decks',

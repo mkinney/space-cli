@@ -2,14 +2,15 @@ import 'dart:convert';
 
 import 'package:args/command_runner.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
-import '../models/card.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../models/card.dart';
+import '../../utils/id_resolver.dart';
 
-class ExportCommand extends Command<void> {
-  ExportCommand(this.db) {
+class DeckExportCommand extends Command<void> {
+  DeckExportCommand(this.db) {
     argParser.addOption(
       'format',
       abbr: 'f',
@@ -28,8 +29,7 @@ class ExportCommand extends Command<void> {
   String get description => 'Export a deck as JSON or CSV.';
 
   @override
-  String get invocation =>
-      'space export <deck-id> [--format json|csv]';
+  String get invocation => 'space deck export <deck-id> [--format json|csv]';
 
   @override
   void run() {
@@ -37,18 +37,17 @@ class ExportCommand extends Command<void> {
     if (args.isEmpty) {
       usageException(
         'Please provide a deck ID. '
-        'Run "space decks" to list.',
+        'Run "space deck list" to list.',
       );
     }
 
-    final deckId = _resolveDeckId(args.first);
-    final deckRow =
-        db.queryOne(Queries.deckById, [deckId]);
+    final deckId = resolveDeckId(db, args.first);
+    final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
       print(
         red(
           "Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks.",
+          "Run 'space deck list' to list available decks.",
         ),
       );
       return;
@@ -106,28 +105,9 @@ class ExportCommand extends Command<void> {
   }
 
   String _escapeCsv(String value) {
-    if (value.contains(',') ||
-        value.contains('"') ||
-        value.contains('\n')) {
+    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;
-  }
-
-  String _resolveDeckId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches = db.query(
-      'SELECT id FROM "Deck" '
-      'WHERE id LIKE ? AND deletedAt IS NULL',
-      ['$partial%'],
-    );
-
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
   }
 }

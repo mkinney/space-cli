@@ -4,9 +4,9 @@ import 'dart:math';
 import 'package:args/command_runner.dart';
 import 'package:uuid/uuid.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
 
 /// Space-themed default cover images from Unsplash (same as frontend).
 const _defaultCoverImageUrls = [
@@ -22,8 +22,8 @@ const _defaultCoverImageUrls = [
   'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1080&fit=max',
 ];
 
-class AddDeckCommand extends Command<void> {
-  AddDeckCommand(this.db) {
+class DeckCreateCommand extends Command<void> {
+  DeckCreateCommand(this.db) {
     argParser
       ..addOption(
         'description',
@@ -43,13 +43,13 @@ class AddDeckCommand extends Command<void> {
   final SpaceDatabase db;
 
   @override
-  String get name => 'deck';
+  String get name => 'create';
 
   @override
   String get description => 'Create a new deck.';
 
   @override
-  String get invocation => 'space add deck <name>';
+  String get invocation => 'space deck create <name>';
 
   @override
   void run() {
@@ -80,18 +80,15 @@ class AddDeckCommand extends Command<void> {
     // to avoid duplicates
     final existingMember =
         db.queryOne(Queries.existingDeckMember, [deckId, userId]);
-    final memberId =
-        (existingMember?['id'] as String?) ?? uuid.v4();
+    final memberId = (existingMember?['id'] as String?) ?? uuid.v4();
 
     // Get next position for DeckMember
-    final posRow =
-        db.queryOne(Queries.nextDeckMemberPosition, [userId]);
-    final position =
-        (posRow?['nextPosition'] as int?) ?? 0;
+    final posRow = db.queryOne(Queries.nextDeckMemberPosition, [userId]);
+    final position = (posRow?['nextPosition'] as int?) ?? 0;
 
     // Build JSON data for ps_data__* tables
-    final coverUrl = _defaultCoverImageUrls[
-        Random().nextInt(_defaultCoverImageUrls.length)];
+    final coverUrl =
+        _defaultCoverImageUrls[Random().nextInt(_defaultCoverImageUrls.length)];
     final deckData = {
       'name': deckName,
       'description': desc,

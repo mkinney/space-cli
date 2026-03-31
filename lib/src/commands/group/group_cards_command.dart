@@ -1,15 +1,15 @@
 import 'package:args/command_runner.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
-import '../formatting/table_printer.dart';
-import '../models/card.dart';
-import '../utils/utc_datetime.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../formatting/table_printer.dart';
+import '../../models/card.dart';
+import '../../utils/utc_datetime.dart';
 
-class CardsCommand extends Command<void> {
-  CardsCommand(this.db);
+class GroupCardsCommand extends Command<void> {
+  GroupCardsCommand(this.db);
 
   final SpaceDatabase db;
 
@@ -17,38 +17,29 @@ class CardsCommand extends Command<void> {
   String get name => 'cards';
 
   @override
-  String get description => 'List cards in a deck.';
+  String get description => 'List cards in a group.';
 
   @override
-  String get invocation => 'space cards <deck-id>';
+  String get invocation => 'space group cards <group-id>';
 
   @override
   void run() {
     final args = argResults!.rest;
     if (args.isEmpty) {
-      usageException(
-        'Please provide a deck ID. '
-        'Run "space decks" to list.',
-      );
+      usageException('Please provide a group ID.');
     }
 
-    final deckId = _resolveDeckId(args.first);
-    final deckRow =
-        db.queryOne(Queries.deckById, [deckId]);
-    if (deckRow == null) {
-      print(
-        red(
-          "Deck '${args.first}' not found. "
-          "Run 'space decks' to list available decks.",
-        ),
-      );
+    final groupId = _resolveGroupId(args.first);
+    final groupRow = db.queryOne(Queries.groupById, [groupId]);
+    if (groupRow == null) {
+      print(red("Group '${args.first}' not found."));
       return;
     }
 
-    final rows = db.query(Queries.cardsForDeck, [deckId]);
+    final rows = db.query(Queries.cardsForGroup, [groupId]);
 
     if (rows.isEmpty) {
-      print('No cards in this deck.');
+      print('No cards in this group.');
       return;
     }
 
@@ -63,10 +54,8 @@ class CardsCommand extends Command<void> {
       if (row['nextDueDate'] == null) {
         dueStr = cyan('New');
       } else {
-        final dueDate =
-            parseUtcDateTime(row['nextDueDate'] as String);
-        if (dueDate.isBefore(now) ||
-            dueDate.isAtSameMomentAs(now)) {
+        final dueDate = parseUtcDateTime(row['nextDueDate'] as String);
+        if (dueDate.isBefore(now) || dueDate.isAtSameMomentAs(now)) {
           dueStr = yellow('Due now');
         } else {
           final diff = dueDate.difference(now);
@@ -89,7 +78,9 @@ class CardsCommand extends Command<void> {
 
     print('');
     print(
-      bold(stripHtml(deckRow['name'] as String? ?? 'Deck')),
+      bold(
+        stripHtml(groupRow['name'] as String? ?? 'Group'),
+      ),
     );
     print('');
     printTable(
@@ -100,14 +91,13 @@ class CardsCommand extends Command<void> {
     print(dim('${rows.length} card(s)'));
   }
 
-  /// Resolves a partial deck ID (prefix match) to the full ID.
-  String _resolveDeckId(String partial) {
+  String _resolveGroupId(String partial) {
     if (partial.length >= 36) {
       return partial;
     }
 
     final matches = db.query(
-      'SELECT id FROM "Deck" '
+      'SELECT id FROM "CardGroup" '
       'WHERE id LIKE ? AND deletedAt IS NULL',
       ['$partial%'],
     );

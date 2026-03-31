@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:args/command_runner.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
-import '../formatting/html_stripper.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../formatting/html_stripper.dart';
+import '../../utils/id_resolver.dart';
 
-class ReorderCommand extends Command<void> {
-  ReorderCommand(this.db);
+class CardReorderCommand extends Command<void> {
+  CardReorderCommand(this.db);
 
   final SpaceDatabase db;
 
@@ -20,7 +21,7 @@ class ReorderCommand extends Command<void> {
 
   @override
   String get invocation =>
-      'space reorder <deck-id> <card-id-1> <card-id-2> ...';
+      'space card reorder <deck-id> <card-id-1> <card-id-2> ...';
 
   @override
   void run() {
@@ -29,30 +30,26 @@ class ReorderCommand extends Command<void> {
       usageException(
         'Provide a deck ID followed by card IDs '
         'in the desired order.\n'
-        'Example: space reorder '
+        'Example: space card reorder '
         '<deck-id> <card1> <card2> <card3>',
       );
     }
 
-    final deckId = _resolveDeckId(args.first);
-    final deckRow =
-        db.queryOne(Queries.deckById, [deckId]);
+    final deckId = resolveDeckId(db, args.first);
+    final deckRow = db.queryOne(Queries.deckById, [deckId]);
     if (deckRow == null) {
       print(red("Deck '${args.first}' not found."));
       return;
     }
 
     // Get all card IDs in this deck
-    final allCardRows =
-        db.query(Queries.cardIdsForDeck, [deckId]);
-    final allCardIds =
-        allCardRows.map((r) => r['id'] as String).toSet();
+    final allCardRows = db.query(Queries.cardIdsForDeck, [deckId]);
+    final allCardIds = allCardRows.map((r) => r['id'] as String).toSet();
 
     // Resolve provided card IDs
     final orderedIds = <String>[];
     for (final partial in args.skip(1)) {
-      final resolved =
-          _resolveCardId(partial, allCardIds);
+      final resolved = _resolveCardInDeck(partial, allCardIds);
       if (resolved == null) {
         print(
           red("Card '$partial' not found in this deck."),
@@ -68,8 +65,7 @@ class ReorderCommand extends Command<void> {
 
     // Cards not mentioned keep their relative order,
     // appended at the end
-    final remaining = allCardIds
-        .where((id) => !orderedIds.contains(id));
+    final remaining = allCardIds.where((id) => !orderedIds.contains(id));
     final finalOrder = [...orderedIds, ...remaining];
 
     final now = DateTime.now().toUtc().toIso8601String();
@@ -80,14 +76,13 @@ class ReorderCommand extends Command<void> {
 
       for (var i = 0; i < finalOrder.length; i++) {
         final cardId = finalOrder[i];
-        final rawRow =
-            db.queryOne(Queries.cardRawData, [cardId]);
+        final rawRow = db.queryOne(Queries.cardRawData, [cardId]);
         if (rawRow == null) {
           continue;
         }
 
-        final data = jsonDecode(rawRow['data'] as String)
-            as Map<String, dynamic>;
+        final data =
+            jsonDecode(rawRow['data'] as String) as Map<String, dynamic>;
         final oldPosition = data['position'] as int?;
 
         if (oldPosition == i) {
@@ -117,8 +112,7 @@ class ReorderCommand extends Command<void> {
       }
     });
 
-    final deckName =
-        stripHtml(deckRow['name'] as String? ?? 'Deck');
+    final deckName = stripHtml(deckRow['name'] as String? ?? 'Deck');
     print(
       green(
         'Reordered ${finalOrder.length} '
@@ -127,22 +121,7 @@ class ReorderCommand extends Command<void> {
     );
   }
 
-  String _resolveDeckId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-    final matches = db.query(
-      'SELECT id FROM "Deck" '
-      'WHERE id LIKE ? AND deletedAt IS NULL',
-      ['$partial%'],
-    );
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    return partial;
-  }
-
-  String? _resolveCardId(
+  String? _resolveCardInDeck(
     String partial,
     Set<String> validIds,
   ) {
@@ -152,9 +131,7 @@ class ReorderCommand extends Command<void> {
     }
 
     // Prefix match within deck cards
-    final matches = validIds
-        .where((id) => id.startsWith(partial))
-        .toList();
+    final matches = validIds.where((id) => id.startsWith(partial)).toList();
     if (matches.length == 1) {
       return matches.first;
     }

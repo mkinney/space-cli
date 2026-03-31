@@ -2,15 +2,9 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
-import 'package:space_cli/src/commands/add_command.dart';
-import 'package:space_cli/src/commands/card_command.dart';
-import 'package:space_cli/src/commands/cards_command.dart';
-import 'package:space_cli/src/commands/decks_command.dart';
-import 'package:space_cli/src/commands/edit_command.dart';
-import 'package:space_cli/src/commands/export_command.dart';
-import 'package:space_cli/src/commands/reorder_command.dart';
-import 'package:space_cli/src/commands/search_command.dart';
-import 'package:space_cli/src/commands/stats_command.dart';
+import 'package:space_cli/src/commands/card/card_command.dart';
+import 'package:space_cli/src/commands/deck/deck_command.dart';
+import 'package:space_cli/src/commands/group/group_command.dart';
 import 'package:space_cli/src/db/database.dart';
 import 'package:space_cli/src/formatting/colors.dart';
 
@@ -47,15 +41,9 @@ Future<void> main(List<String> arguments) async {
         '  --no-color        Disable colored output\n'
         '  --version         Show version',
   )
-    ..addCommand(DecksCommand(readDb))
-    ..addCommand(CardsCommand(readDb))
-    ..addCommand(CardCommand(readDb))
-    ..addCommand(SearchCommand(readDb))
-    ..addCommand(StatsCommand(readDb))
-    ..addCommand(ExportCommand(readDb))
-    ..addCommand(AddCommand(writeDb))
-    ..addCommand(EditCommand(writeDb))
-    ..addCommand(ReorderCommand(writeDb));
+    ..addCommand(DeckCommand(readDb, writeDb))
+    ..addCommand(CardCommand(readDb, writeDb))
+    ..addCommand(GroupCommand(readDb, writeDb));
 
   try {
     await runner.run(filteredArgs);

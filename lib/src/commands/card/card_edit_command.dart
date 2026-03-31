@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:args/command_runner.dart';
 
-import '../db/database.dart';
-import '../db/queries.dart';
-import '../formatting/colors.dart';
+import '../../db/database.dart';
+import '../../db/queries.dart';
+import '../../formatting/colors.dart';
+import '../../utils/id_resolver.dart';
 
-class EditCardCommand extends Command<void> {
-  EditCardCommand(this.db) {
+class CardEditCommand extends Command<void> {
+  CardEditCommand(this.db) {
     argParser
       ..addOption('front', abbr: 'f', help: 'New front text.')
       ..addOption('back', abbr: 'b', help: 'New back text.')
@@ -15,22 +16,25 @@ class EditCardCommand extends Command<void> {
         'position',
         abbr: 'p',
         help: 'New position (0-based).',
+      )
+      ..addOption(
+        'group',
+        abbr: 'g',
+        help: 'Group ID to move the card to.',
       );
   }
 
   final SpaceDatabase db;
 
   @override
-  String get name => 'card';
+  String get name => 'edit';
 
   @override
-  String get description =>
-      "Edit a card's front, back, or position.";
+  String get description => "Edit a card's front, back, position, or group.";
 
   @override
-  String get invocation =>
-      'space edit card <card-id> '
-      '[--front "..."] [--back "..."] [--position N]';
+  String get invocation => 'space card edit <card-id> '
+      '[--front "..."] [--back "..."] [--position N] [--group ID]';
 
   @override
   void run() {
@@ -42,15 +46,19 @@ class EditCardCommand extends Command<void> {
     final front = argResults!.option('front');
     final back = argResults!.option('back');
     final posStr = argResults!.option('position');
+    final groupPartial = argResults!.option('group');
 
-    if (front == null && back == null && posStr == null) {
+    if (front == null &&
+        back == null &&
+        posStr == null &&
+        groupPartial == null) {
       usageException(
         'Provide at least one of '
-        '--front, --back, or --position.',
+        '--front, --back, --position, or --group.',
       );
     }
 
-    final cardId = _resolveCardId(args.first);
+    final cardId = resolveCardId(db, args.first);
 
     // Read existing raw data
     final rawRow = db.queryOne(Queries.cardRawData, [cardId]);
@@ -59,8 +67,8 @@ class EditCardCommand extends Command<void> {
       return;
     }
 
-    final existingData = jsonDecode(rawRow['data'] as String)
-        as Map<String, dynamic>;
+    final existingData =
+        jsonDecode(rawRow['data'] as String) as Map<String, dynamic>;
     final now = DateTime.now().toUtc().toIso8601String();
 
     // Build only the changed fields
@@ -81,6 +89,11 @@ class EditCardCommand extends Command<void> {
         );
       }
       changedFields['position'] = pos;
+    }
+    if (groupPartial != null) {
+      final deckId = existingData['deckId'] as String;
+      final groupId = resolveGroupId(db, groupPartial, deckId);
+      changedFields['groupId'] = groupId;
     }
 
     // Merge into existing data
@@ -116,29 +129,10 @@ class EditCardCommand extends Command<void> {
     if (posStr != null) {
       parts.add('position → $posStr');
     }
+    if (groupPartial != null) {
+      parts.add('group');
+    }
     print(green('Card updated: ${parts.join(', ')}'));
     print('ID: ${cardId.substring(0, 8)}');
-  }
-
-  String _resolveCardId(String partial) {
-    if (partial.length >= 36) {
-      return partial;
-    }
-
-    final matches =
-        db.query(Queries.resolveCardId, ['$partial%']);
-    if (matches.length == 1) {
-      return matches.first['id'] as String;
-    }
-    if (matches.length > 1) {
-      print(
-        red(
-          "Ambiguous card ID '$partial' — "
-          'matches ${matches.length} cards. '
-          'Provide more characters.',
-        ),
-      );
-    }
-    return partial;
   }
 }
