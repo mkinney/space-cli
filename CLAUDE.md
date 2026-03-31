@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Read-only CLI tool for querying Space flashcard data directly from the local PowerSync SQLite database. No network calls — reads the synced local DB file. Phase 1 is read-only; write support is planned for Phase 2.
+CLI tool for querying and writing Space flashcard data directly from/to the local PowerSync SQLite database. No network calls — operates on the synced local DB file. Supports both read (list, search, export, stats) and write (add decks/cards/groups, edit cards, reorder) operations.
 
-Part of the Space monorepo (`../`). The Flutter frontend (`../space-frontend/`) owns the database; this CLI reads it concurrently via WAL mode.
+Part of the Space monorepo (`../`). The Flutter frontend (`../space-frontend/`) owns the database; this CLI accesses it concurrently via WAL mode.
 
 ## Commands
 
@@ -22,15 +22,17 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 
 ## Architecture
 
-**Entry point** (`bin/space.dart`): Parses global options (`--db-path`, `--no-color`, `--version`), creates a lazy database wrapper (so `--help` works without a DB), registers commands with `CommandRunner` from the `args` package.
+**Entry point** (`bin/space.dart`): Parses global options (`--db-path`, `--no-color`, `--version`), creates two lazy database wrappers — `readDb` (read-only) and `writeDb` (read-write) — so `--help` works without a DB. Registers commands with `CommandRunner` from the `args` package.
 
 **Database layer** (`lib/src/db/`):
-- `database.dart` — Abstract `SpaceDatabase` interface with `open()` factory. Opens SQLite in read-only mode, validates `ps_data__Deck` table exists.
-- `queries.dart` — All SQL as string constants. Queries use PowerSync views (`"Deck"`, `"Card"`, `"LearningState"`, `"DeckMember"`, `"Repetition"`) which auto-extract JSON fields from `ps_data__*` tables.
+- `database.dart` — Abstract `SpaceDatabase` interface with `open()` factory. Accepts `readOnly` parameter (default `true`). Provides `query()`, `queryOne()`, `execute()`, and `transaction()` methods. Validates `ps_data__Deck` table exists.
+- `queries.dart` — All SQL as string constants. Read queries use PowerSync views (`"Deck"`, `"Card"`, `"LearningState"`, `"DeckMember"`, `"Repetition"`, `"CardGroup"`) which auto-extract JSON fields from `ps_data__*` tables. Write queries use `INSERT OR REPLACE` directly on `ps_data__*` tables (bypassing views).
 
 **Commands** (`lib/src/commands/`): Each command extends `Command<void>`, receives `SpaceDatabase` via constructor. All support prefix-matching on IDs (e.g. `space cards ck3u` resolves to the full UUID).
+- Read commands: `decks`, `cards`, `card`, `search`, `stats`, `export`
+- Write commands: `add` (umbrella for `deck`, `card`, `group`), `edit` (umbrella for `card`), `reorder`
 
-**Models** (`lib/src/models/`): Plain Dart classes with `fromRow(Map<String, dynamic>)` factories. No codegen.
+**Models** (`lib/src/models/`): Plain Dart classes with `fromRow(Map<String, dynamic>)` factories. No codegen. Models: `deck`, `card`, `learning_state`, `card_group`.
 
 **Utils** (`lib/src/utils/`): Ported from `space-frontend` since Flutter projects can't be used as Dart dependencies:
 - `fsrs.dart` — FSRS retrievability (`R = (1 + F*t/S)^D`) and strength (`S/(S+20)*R`) formulas
