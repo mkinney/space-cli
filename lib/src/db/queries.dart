@@ -200,7 +200,7 @@ SELECT cg.id, cg.name, cg.color, cg.icon,
    WHERE c.groupId = cg.id
      AND c.deletedAt IS NULL) AS cardCount
 FROM "CardGroup" cg
-WHERE cg.deckId = ? AND cg.deletedAt IS NULL
+WHERE cg.deckId = ?
 ORDER BY cg.position ASC
 ''';
 
@@ -209,7 +209,7 @@ SELECT cg.id, cg.name, cg.color, cg.icon,
   cg.frontLanguage, cg.backLanguage,
   cg.deckId, cg.position, cg.createdAt
 FROM "CardGroup" cg
-WHERE cg.id = ? AND cg.deletedAt IS NULL
+WHERE cg.id = ?
 ''';
 
   static const cardsForGroup = '''

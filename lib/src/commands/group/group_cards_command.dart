@@ -98,7 +98,7 @@ class GroupCardsCommand extends Command<void> {
 
     final matches = db.query(
       'SELECT id FROM "CardGroup" '
-      'WHERE id LIKE ? AND deletedAt IS NULL',
+      'WHERE id LIKE ?',
       ['$partial%'],
     );
 
