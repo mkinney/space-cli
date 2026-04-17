@@ -69,3 +69,33 @@ String resolveGroupId(
   }
   return partial;
 }
+
+/// Resolves a partial group ID (prefix match) across all decks.
+///
+/// Use when the caller does not yet know the deck context (e.g. when
+/// the group itself is the starting point for deriving the deck).
+/// Prints a warning if the ID is ambiguous.
+String resolveAnyGroupId(SpaceDatabase db, String partial) {
+  if (partial.length >= 36) {
+    return partial;
+  }
+
+  final matches = db.query(
+    'SELECT id FROM "CardGroup" WHERE id LIKE ?',
+    ['$partial%'],
+  );
+
+  if (matches.length == 1) {
+    return matches.first['id'] as String;
+  }
+  if (matches.length > 1) {
+    print(
+      red(
+        "Ambiguous group ID '$partial' — "
+        'matches ${matches.length} groups. '
+        'Provide more characters.',
+      ),
+    );
+  }
+  return partial;
+}

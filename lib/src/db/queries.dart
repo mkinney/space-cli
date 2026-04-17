@@ -169,6 +169,12 @@ SELECT id, data FROM ps_data__Card WHERE id = ?
 UPDATE ps_data__Card SET data = ? WHERE id = ?
 ''';
 
+  static const cardsInGroupRaw = r'''
+SELECT id, data FROM ps_data__Card
+WHERE json_extract(data, '$.groupId') = ?
+  AND json_extract(data, '$.deletedAt') IS NULL
+''';
+
   static const resolveCardId = '''
 SELECT id FROM "Card"
 WHERE id LIKE ? AND deletedAt IS NULL
@@ -177,6 +183,11 @@ WHERE id LIKE ? AND deletedAt IS NULL
   static const resolveGroupId = '''
 SELECT id FROM "CardGroup"
 WHERE id LIKE ? AND deckId = ?
+''';
+
+  static const resolveAnyGroupId = '''
+SELECT id FROM "CardGroup"
+WHERE id LIKE ?
 ''';
 
   static const cardIdsForDeck = '''

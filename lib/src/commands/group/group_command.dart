@@ -5,6 +5,7 @@ import 'group_cards_command.dart';
 import 'group_create_command.dart';
 import 'group_delete_command.dart';
 import 'group_edit_command.dart';
+import 'group_move_cards_command.dart';
 import 'group_show_command.dart';
 
 class GroupCommand extends Command<void> {
@@ -14,6 +15,7 @@ class GroupCommand extends Command<void> {
     addSubcommand(GroupEditCommand(writeDb));
     addSubcommand(GroupDeleteCommand(writeDb));
     addSubcommand(GroupCardsCommand(readDb));
+    addSubcommand(GroupMoveCardsCommand(writeDb));
   }
 
   @override
