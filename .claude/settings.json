@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash",
+      "WebSearch",
+      "WebFetch",
+      "mcp__sentry__get_issue_details",
+      "mcp__sentry__search_issues"
+    ],
+    "additionalDirectories": [
+      "../space-frontend",
+      "../"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+{
+            "type": "command",
+            "command": "input=$(cat); if echo \"$input\" | grep -qE 'git (checkout|restore|stash)'; then echo 'BLOCKED: Never use git checkout or git restore or git stash— they can silently discard other agents uncommitted work.' >&2; exit 2; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
