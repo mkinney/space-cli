@@ -238,6 +238,31 @@ SELECT id, data FROM ps_data__CardGroup WHERE id = ?
 UPDATE ps_data__CardGroup SET data = ? WHERE id = ?
 ''';
 
+  static const deleteCardGroupData = '''
+DELETE FROM ps_data__CardGroup WHERE id = ?
+''';
+
+  static const cardIdsForGroup = '''
+SELECT id FROM "Card"
+WHERE groupId = ? AND deletedAt IS NULL
+''';
+
+  /// Sets groupId to NULL on all cards currently in the
+  /// given group. Operates on raw ps_data__Card so the
+  /// PowerSync view auto-extracts the change.
+  static const unassignCardsFromGroup = r'''
+UPDATE ps_data__Card
+SET data = json_set(data, '$.groupId', NULL,
+                          '$.updatedAt', ?)
+WHERE json_extract(data, '$.groupId') = ?
+''';
+
+  /// Drift-local table holding per-user deactivated
+  /// groups. Cleaned up when a CardGroup is deleted.
+  static const deleteDeactivatedGroupByGroupId = '''
+DELETE FROM DeactivatedGroup WHERE groupId = ?
+''';
+
   static const repetitionsForDeck30Days = '''
 SELECT r.confidence, r.createdAt
 FROM "Repetition" r
