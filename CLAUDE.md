@@ -22,15 +22,21 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 
 ## Architecture
 
-**Entry point** (`bin/space.dart`): Parses global options (`--db-path`, `--no-color`, `--version`), creates two lazy database wrappers — `readDb` (read-only) and `writeDb` (read-write) — so `--help` works without a DB. Registers commands with `CommandRunner` from the `args` package.
+**Entry point** (`bin/space.dart`): Parses global options (`--db-path`, `--no-color`, `--version`), creates two lazy database wrappers — `readDb` (read-only) and `writeDb` (read-write) — so `--help` works without a DB. Registers the three umbrella commands (`DeckCommand`, `CardCommand`, `GroupCommand`) with `CommandRunner` from the `args` package.
 
 **Database layer** (`lib/src/db/`):
 - `database.dart` — Abstract `SpaceDatabase` interface with `open()` factory. Accepts `readOnly` parameter (default `true`). Provides `query()`, `queryOne()`, `execute()`, and `transaction()` methods. Validates `ps_data__Deck` table exists.
 - `queries.dart` — All SQL as string constants. Read queries use PowerSync views (`"Deck"`, `"Card"`, `"LearningState"`, `"DeckMember"`, `"Repetition"`, `"CardGroup"`) which auto-extract JSON fields from `ps_data__*` tables. Write queries use `INSERT OR REPLACE` directly on `ps_data__*` tables (bypassing views).
 
-**Commands** (`lib/src/commands/`): Each command extends `Command<void>`, receives `SpaceDatabase` via constructor. All support prefix-matching on IDs (e.g. `space cards ck3u` resolves to the full UUID).
-- Read commands: `decks`, `cards`, `card`, `search`, `stats`, `export`
-- Write commands: `add` (umbrella for `deck`, `card`, `group`), `edit` (umbrella for `card`), `reorder`
+**Commands** (`lib/src/commands/`): Resource-verb pattern. Three top-level umbrella commands, each grouping sub-commands by verb. Each sub-command extends `Command<void>` and receives `SpaceDatabase` via constructor. All support prefix-matching on IDs (e.g. `space card show ck3u` resolves to the full UUID).
+
+| Resource | Sub-commands |
+|----------|--------------|
+| `deck`   | `create`, `show`, `list`, `export`, `groups`, `cards`, `stats` |
+| `card`   | `create`, `show`, `edit`, `delete`, `search`, `reorder` |
+| `group`  | `create`, `show`, `edit`, `delete`, `cards`, `move-cards` |
+
+Write commands (`create`, `edit`, `delete`, `reorder`, `move-cards`) use `writeDb`; read commands use `readDb`.
 
 **Models** (`lib/src/models/`): Plain Dart classes with `fromRow(Map<String, dynamic>)` factories. No codegen. Models: `deck`, `card`, `learning_state`, `card_group`.
 
@@ -39,6 +45,7 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 - `card_maturity.dart` — Maturity classification from FSRS state (New/Learning/Young/Mature)
 - `utc_datetime.dart` — `parseUtcDateTime()` to handle PostgreSQL stripping the Z suffix
 - `platform_paths.dart` — Resolves DB path per platform (macOS sandboxed + non-sandboxed, Linux, Windows)
+- `id_resolver.dart` — Resolves ID prefixes to full UUIDs across decks, cards, and groups
 
 **Formatting** (`lib/src/formatting/`): ANSI colors (with `--no-color` support), aligned table printer, HTML tag stripper for terminal display.
 
