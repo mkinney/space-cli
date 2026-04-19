@@ -9,10 +9,6 @@ class SpaceCli < Formula
       url "https://github.com/space-org/space-cli/releases/download/v0.1.0/space-cli-macos-arm64.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
-    on_intel do
-      url "https://github.com/space-org/space-cli/releases/download/v0.1.0/space-cli-macos-x86_64.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
-    end
   end
 
   on_linux do

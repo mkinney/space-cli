@@ -36,7 +36,6 @@ Grab the archive for your platform from the [latest release](https://github.com/
 | Platform         | Asset                              |
 | ---------------- | ---------------------------------- |
 | macOS (Apple)    | `space-cli-macos-arm64.tar.gz`     |
-| macOS (Intel)    | `space-cli-macos-x86_64.tar.gz`    |
 | Linux (ARM64)    | `space-cli-linux-arm64.tar.gz`     |
 | Linux (x86_64)   | `space-cli-linux-x86_64.tar.gz`    |
 | Windows (x86_64) | `space-cli-windows-x86_64.zip`     |

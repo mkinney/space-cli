@@ -24,9 +24,10 @@ jobs:
           - target: macos-arm64
             runner: macos-14
             archive: tar.gz
-          - target: macos-x86_64
-            runner: macos-13
-            archive: tar.gz
+          # macos-x86_64 is disabled: GitHub's macos-13 runner pool is
+          # chronically queued (often 1h+). Re-enable when Intel-Mac Dart
+          # cross-compile from Apple Silicon becomes viable, or when GitHub
+          # resolves the Intel runner capacity.
           - target: linux-arm64
             runner: ubuntu-24.04-arm
             archive: tar.gz
@@ -191,7 +192,6 @@ jobs:
           get() { grep " $1$" checksums.txt | awk '{print $1}'; }
           {
             echo "macos_arm64=$(get space-cli-macos-arm64.tar.gz)"
-            echo "macos_x86_64=$(get space-cli-macos-x86_64.tar.gz)"
             echo "linux_arm64=$(get space-cli-linux-arm64.tar.gz)"
             echo "linux_x86_64=$(get space-cli-linux-x86_64.tar.gz)"
           } >> "$GITHUB_OUTPUT"
@@ -209,10 +209,6 @@ jobs:
               on_arm do
                 url "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/space-cli-macos-arm64.tar.gz"
                 sha256 "${{ steps.sums.outputs.macos_arm64 }}"
-              end
-              on_intel do
-                url "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/space-cli-macos-x86_64.tar.gz"
-                sha256 "${{ steps.sums.outputs.macos_x86_64 }}"
               end
             end
 
