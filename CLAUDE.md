@@ -57,6 +57,24 @@ Write commands (`create`, `edit`, `delete`, `reorder`, `move-cards`) use `writeD
 - PowerSync views filter `deletedAt IS NULL` for soft deletes.
 - LearningState joins use `MAX(createdAt)` subquery to get the latest state per card.
 
+## Distribution & Release
+
+The CLI ships as native binaries via GitHub Releases. Release assets cover four platforms (macOS-x86_64 was dropped):
+
+| Platform | Asset |
+|----------|-------|
+| macOS (Apple Silicon) | `space-cli-macos-arm64` |
+| Linux (arm64) | `space-cli-linux-arm64` |
+| Linux (x86_64) | `space-cli-linux-x86_64` |
+| Windows (x86_64) | `space-cli-windows-x86_64.exe` |
+
+Distribution channels:
+- **Homebrew Tap** — `space-org/tap/space-cli` (formula in `homebrew/`)
+- **curl installer** — `scripts/install.sh` for Linux/macOS one-liners
+- **GitHub Releases** — direct binary downloads
+
+Release infra lives in `homebrew/`, `scripts/`, and the release workflows under `.github/workflows/`.
+
 ## Keeping Utils in Sync
 
 `fsrs.dart`, `card_maturity.dart`, and `utc_datetime.dart` are manual copies from `space-frontend`. Source of truth:
