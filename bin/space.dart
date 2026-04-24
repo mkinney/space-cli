@@ -11,6 +11,7 @@ import 'package:space_cli/src/formatting/colors.dart';
 Future<void> main(List<String> arguments) async {
   // Parse global options before command dispatch
   String? dbPath;
+  String? mediaDir;
   final filteredArgs = <String>[];
 
   for (var i = 0; i < arguments.length; i++) {
@@ -19,6 +20,11 @@ Future<void> main(List<String> arguments) async {
       i++; // skip value
     } else if (arguments[i].startsWith('--db-path=')) {
       dbPath = arguments[i].substring('--db-path='.length);
+    } else if (arguments[i] == '--media-dir' && i + 1 < arguments.length) {
+      mediaDir = arguments[i + 1];
+      i++; // skip value
+    } else if (arguments[i].startsWith('--media-dir=')) {
+      mediaDir = arguments[i].substring('--media-dir='.length);
     } else if (arguments[i] == '--no-color') {
       setColorEnabled(enabled: false);
     } else if (arguments[i] == '--version') {
@@ -37,12 +43,13 @@ Future<void> main(List<String> arguments) async {
     'space',
     'CLI for Space flashcard data.\n\n'
         'Global options:\n'
-        '  --db-path <path>  Override database path\n'
-        '  --no-color        Disable colored output\n'
-        '  --version         Show version',
+        '  --db-path <path>     Override database path\n'
+        '  --media-dir <path>   Override pending_media directory\n'
+        '  --no-color           Disable colored output\n'
+        '  --version            Show version',
   )
     ..addCommand(DeckCommand(readDb, writeDb))
-    ..addCommand(CardCommand(readDb, writeDb))
+    ..addCommand(CardCommand(readDb, writeDb, mediaDir: mediaDir))
     ..addCommand(GroupCommand(readDb, writeDb));
 
   try {
