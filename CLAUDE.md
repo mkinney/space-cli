@@ -33,10 +33,10 @@ After compiling, `bin/space` is on PATH (configured in `~/.zshrc`).
 | Resource | Sub-commands |
 |----------|--------------|
 | `deck`   | `create`, `show`, `list`, `export`, `groups`, `cards`, `stats` |
-| `card`   | `create`, `show`, `edit`, `delete`, `search`, `reorder` |
+| `card`   | `create`, `show`, `edit`, `delete`, `search`, `reorder`, `add-media` |
 | `group`  | `create`, `show`, `edit`, `delete`, `cards`, `move-cards` |
 
-Write commands (`create`, `edit`, `delete`, `reorder`, `move-cards`) use `writeDb`; read commands use `readDb`.
+Write commands (`create`, `edit`, `delete`, `reorder`, `move-cards`, `add-media`) use `writeDb`; read commands use `readDb`.
 
 **Models** (`lib/src/models/`): Plain Dart classes with `fromRow(Map<String, dynamic>)` factories. No codegen. Models: `deck`, `card`, `learning_state`, `card_group`.
 
@@ -46,6 +46,7 @@ Write commands (`create`, `edit`, `delete`, `reorder`, `move-cards`) use `writeD
 - `utc_datetime.dart` — `parseUtcDateTime()` to handle PostgreSQL stripping the Z suffix
 - `platform_paths.dart` — Resolves DB path per platform (macOS sandboxed + non-sandboxed, Linux, Windows)
 - `id_resolver.dart` — Resolves ID prefixes to full UUIDs across decks, cards, and groups
+- `pending_media_paths.dart` — Resolves the Flutter app's `pending_media/` directory per platform; `card add-media` drops files there as localhost URLs so the running app picks them up via `MediaUploadService` on next sync
 
 **Formatting** (`lib/src/formatting/`): ANSI colors (with `--no-color` support), aligned table printer, HTML tag stripper for terminal display.
 
